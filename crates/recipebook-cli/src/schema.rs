@@ -1,0 +1,103 @@
+//! The JSON Schema of the input of `record` and of every `--json` output, as `recipebook schema`
+//! prints them. The names of facts and conditions come from the core's tables, so they are never
+//! kept by hand here.
+
+use recipebook::{Condition, ConditionKind, ValueKind, FACTS};
+use serde_json::{json, Map, Value as Json};
+
+use crate::error::codes;
+
+fn kind_name(kind: ValueKind) -> &'static str {
+    match kind {
+        ValueKind::Integer => "integer",
+        ValueKind::Float => "float",
+        ValueKind::Text => "text",
+        ValueKind::Flag => "flag",
+    }
+}
+
+fn condition_schema(c: Condition) -> Json {
+    match c.kind() {
+        ConditionKind::Text => {
+            json!({"type": "string", "minLength": 1, "maxLength": recipebook::MAX_TEXT_LEN})
+        }
+        ConditionKind::CacheType => {
+            json!({"enum": recipebook::CacheType::ALL.map(recipebook::CacheType::name)})
+        }
+        ConditionKind::Tokens => {
+            json!({"type": "string", "pattern": "^[1-9][0-9]*$", "description": "A whole number of tokens, as text."})
+        }
+    }
+}
+
+/// The whole document: the input of `record`, one schema per output, and the shared definitions.
+pub fn document() -> Json {
+    let facts: Vec<Json> = FACTS
+        .iter()
+        .map(|f| {
+            json!({
+                "const": f.key,
+                "description": f.meaning,
+                "x-unit": f.unit,
+                "x-kind": kind_name(f.kind),
+                "x-recordable": f.measurable,
+                "x-needs": f.needs.iter().map(|c| c.name()).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    let conditions: Map<String, Json> = Condition::ALL
+        .iter()
+        .map(|c| (c.name().to_string(), condition_schema(*c)))
+        .collect();
+    json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "recipebook JSON interface",
+        "description": "The input of `recipebook record` and every --json output. Fact names are in $defs.fact_name, with their unit, kind, whether a measurement can record them and the conditions a record needs (x-needs).",
+        "input": {
+            "record": {
+                "type": "object", "required": ["model", "fact", "value", "conditions"], "additionalProperties": false,
+                "properties": {
+                    "model": { "$ref": "#/$defs/model_id" },
+                    "fact": { "$ref": "#/$defs/fact_name" },
+                    "value": { "$ref": "#/$defs/value" },
+                    "conditions": { "$ref": "#/$defs/conditions" },
+                    "measured_at_ms": { "type": "integer", "minimum": 0, "description": "Milliseconds since the Unix epoch. When absent, the time of the command." },
+                },
+            },
+        },
+        "$defs": {
+            "model_id": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$", "description": "The SHA-256 of the model file." },
+            "fact_name": { "oneOf": facts },
+            "value": { "oneOf": [ { "type": "number", "minimum": 0 }, { "type": "string" }, { "type": "boolean" } ],
+                "description": "The kind follows the fact (x-kind): integer and float are numbers from 0 to 2^53." },
+            "conditions": { "type": "object", "additionalProperties": false, "properties": conditions },
+            "fact": { "type": "object", "required": ["fact", "value", "layer", "conditions", "measured_at_ms"], "additionalProperties": false,
+                "properties": {
+                    "fact": { "$ref": "#/$defs/fact_name" },
+                    "value": { "$ref": "#/$defs/value" },
+                    "unit": { "type": "string" },
+                    "layer": { "enum": ["file", "recommended", "measured"] },
+                    "conditions": { "$ref": "#/$defs/conditions" },
+                    "measured_at_ms": { "type": ["integer", "null"] },
+                } },
+            "error": { "type": "object", "required": ["error"], "additionalProperties": false,
+                "properties": { "error": { "type": "object", "required": ["code", "message"], "additionalProperties": false,
+                    "properties": {
+                        "code": { "enum": codes(), "description": "Stable. Scripts match this, never the message." },
+                        "message": { "type": "string", "description": "For people; its wording may change." },
+                    } } } },
+        },
+        "outputs": {
+            "show": { "type": "object", "required": ["model", "facts"], "additionalProperties": false,
+                "properties": { "model": { "$ref": "#/$defs/model_id" }, "facts": { "type": "array", "items": { "$ref": "#/$defs/fact" } } } },
+            "record": { "type": "object", "required": ["model", "record"], "additionalProperties": false,
+                "properties": { "model": { "$ref": "#/$defs/model_id" }, "record": { "type": "object", "required": ["fact", "value", "conditions", "measured_at_ms"], "additionalProperties": false,
+                    "properties": {
+                        "fact": { "$ref": "#/$defs/fact_name" }, "value": { "$ref": "#/$defs/value" },
+                        "conditions": { "$ref": "#/$defs/conditions" }, "measured_at_ms": { "type": "integer" } } } } },
+            "list": { "type": "object", "required": ["models"], "additionalProperties": false,
+                "properties": { "models": { "type": "array", "items": { "$ref": "#/$defs/model_id" } } } },
+            "error": { "$ref": "#/$defs/error" },
+        },
+    })
+}

@@ -1,0 +1,9 @@
+# recipebook-consumer
+
+No code. Its tests do what another product does with recipebook: compose the adapters it wants, find a model's facts, record a measured value and read it back, using only the library crates and never the command. A rule that only the command knows would show up here as a test that cannot be written.
+
+It has no normal dependencies, and its development dependencies are `recipebook`, `recipebook-gguf` and `recipebook-fs`.
+
+## Decided by
+
+[ADR 0001](../../docs/adr/0001-recipebook-product.md).

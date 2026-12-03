@@ -1,0 +1,12 @@
+[package]
+name = "recipebook"
+description = "Facts about each model: derived from its file, recommended, and measured. The core: types, rules and ports."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+recipebook-testkit = { path = "../recipebook-testkit" }

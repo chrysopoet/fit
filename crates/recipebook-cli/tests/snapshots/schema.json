@@ -1,0 +1,408 @@
+{
+  "$defs": {
+    "conditions": {
+      "additionalProperties": false,
+      "properties": {
+        "cache_type": {
+          "enum": [
+            "f16",
+            "q8_0",
+            "q4_0"
+          ]
+        },
+        "context": {
+          "description": "A whole number of tokens, as text.",
+          "pattern": "^[1-9][0-9]*$",
+          "type": "string"
+        },
+        "engine": {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        "engine_version": {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        "machine": {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        "probe": {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        "probe_version": {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tested_context": {
+          "description": "A whole number of tokens, as text.",
+          "pattern": "^[1-9][0-9]*$",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "error": {
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "description": "Stable. Scripts match this, never the message.",
+              "enum": [
+                "unknown_model",
+                "unreadable_file",
+                "unsupported_format",
+                "header_over_limit",
+                "invalid_input",
+                "not_measurable",
+                "missing_condition",
+                "unsupported_store_version",
+                "store_failed",
+                "usage"
+              ]
+            },
+            "message": {
+              "description": "For people; its wording may change.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "fact": {
+      "additionalProperties": false,
+      "properties": {
+        "conditions": {
+          "$ref": "#/$defs/conditions"
+        },
+        "fact": {
+          "$ref": "#/$defs/fact_name"
+        },
+        "layer": {
+          "enum": [
+            "file",
+            "recommended",
+            "measured"
+          ]
+        },
+        "measured_at_ms": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/value"
+        }
+      },
+      "required": [
+        "fact",
+        "value",
+        "layer",
+        "conditions",
+        "measured_at_ms"
+      ],
+      "type": "object"
+    },
+    "fact_name": {
+      "oneOf": [
+        {
+          "const": "file_size_bytes",
+          "description": "The size of the model file.",
+          "x-kind": "integer",
+          "x-needs": [],
+          "x-recordable": false,
+          "x-unit": "bytes"
+        },
+        {
+          "const": "architecture",
+          "description": "The architecture's name, as the file gives it.",
+          "x-kind": "text",
+          "x-needs": [],
+          "x-recordable": false,
+          "x-unit": ""
+        },
+        {
+          "const": "mixture_of_experts",
+          "description": "Whether the model is a mixture of experts.",
+          "x-kind": "flag",
+          "x-needs": [],
+          "x-recordable": false,
+          "x-unit": ""
+        },
+        {
+          "const": "trained_context",
+          "description": "The context length the model was trained for.",
+          "x-kind": "integer",
+          "x-needs": [],
+          "x-recordable": false,
+          "x-unit": "tokens"
+        },
+        {
+          "const": "license",
+          "description": "The licence the file names.",
+          "x-kind": "text",
+          "x-needs": [],
+          "x-recordable": false,
+          "x-unit": ""
+        },
+        {
+          "const": "cache_bytes_per_token",
+          "description": "The cache's bytes for one token of context, over the layers that keep a cache, for the cache type given in its conditions.",
+          "x-kind": "integer",
+          "x-needs": [],
+          "x-recordable": false,
+          "x-unit": "bytes"
+        },
+        {
+          "const": "recurrent_state_bytes",
+          "description": "The recurrent state's bytes for one sequence. Absent for a model with no recurrent layer.",
+          "x-kind": "integer",
+          "x-needs": [],
+          "x-recordable": false,
+          "x-unit": "bytes"
+        },
+        {
+          "const": "prefix_reuse",
+          "description": "How a prompt's prefix is reused: dense, or hybrid_with_checkpoints.",
+          "x-kind": "text",
+          "x-needs": [],
+          "x-recordable": false,
+          "x-unit": ""
+        },
+        {
+          "const": "generation_tokens_per_second",
+          "description": "Generation speed at a depth of context.",
+          "x-kind": "float",
+          "x-needs": [
+            "engine",
+            "engine_version",
+            "machine",
+            "cache_type",
+            "context"
+          ],
+          "x-recordable": true,
+          "x-unit": "tokens/s"
+        },
+        {
+          "const": "prompt_tokens_per_second",
+          "description": "Prompt-reading speed at a depth of context.",
+          "x-kind": "float",
+          "x-needs": [
+            "engine",
+            "engine_version",
+            "machine",
+            "cache_type",
+            "context"
+          ],
+          "x-recordable": true,
+          "x-unit": "tokens/s"
+        },
+        {
+          "const": "effective_context",
+          "description": "The context size at which a recall probe passes, for one file, cache type and engine. Comparable only when the probe and the tested context match.",
+          "x-kind": "integer",
+          "x-needs": [
+            "engine",
+            "cache_type",
+            "probe",
+            "probe_version",
+            "tested_context"
+          ],
+          "x-recordable": true,
+          "x-unit": "tokens"
+        },
+        {
+          "const": "thinking_switch",
+          "description": "True when the chat template mentions enable_thinking, a switch for the model's thinking mode. Absent when the file has no template.",
+          "x-kind": "flag",
+          "x-needs": [],
+          "x-recordable": false,
+          "x-unit": ""
+        },
+        {
+          "const": "tool_calling",
+          "description": "True when the chat template mentions tools, so the model can call the tools a request offers. Absent when the file has no template.",
+          "x-kind": "flag",
+          "x-needs": [],
+          "x-recordable": false,
+          "x-unit": ""
+        },
+        {
+          "const": "roles_alternate",
+          "description": "True when the chat template refuses a prompt whose user and assistant turns do not alternate. Absent when the file has no template.",
+          "x-kind": "flag",
+          "x-needs": [],
+          "x-recordable": false,
+          "x-unit": ""
+        },
+        {
+          "const": "system_first",
+          "description": "True when the chat template refuses a system message that is not the first message. Absent when the file has no template.",
+          "x-kind": "flag",
+          "x-needs": [],
+          "x-recordable": false,
+          "x-unit": ""
+        },
+        {
+          "const": "embedding_model",
+          "description": "True when the file states a pooling type, as an embedding model does. Absent when the format does not say.",
+          "x-kind": "flag",
+          "x-needs": [],
+          "x-recordable": false,
+          "x-unit": ""
+        }
+      ]
+    },
+    "model_id": {
+      "description": "The SHA-256 of the model file.",
+      "pattern": "^[0-9a-fA-F]{64}$",
+      "type": "string"
+    },
+    "value": {
+      "description": "The kind follows the fact (x-kind): integer and float are numbers from 0 to 2^53.",
+      "oneOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The input of `recipebook record` and every --json output. Fact names are in $defs.fact_name, with their unit, kind, whether a measurement can record them and the conditions a record needs (x-needs).",
+  "input": {
+    "record": {
+      "additionalProperties": false,
+      "properties": {
+        "conditions": {
+          "$ref": "#/$defs/conditions"
+        },
+        "fact": {
+          "$ref": "#/$defs/fact_name"
+        },
+        "measured_at_ms": {
+          "description": "Milliseconds since the Unix epoch. When absent, the time of the command.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "model": {
+          "$ref": "#/$defs/model_id"
+        },
+        "value": {
+          "$ref": "#/$defs/value"
+        }
+      },
+      "required": [
+        "model",
+        "fact",
+        "value",
+        "conditions"
+      ],
+      "type": "object"
+    }
+  },
+  "outputs": {
+    "error": {
+      "$ref": "#/$defs/error"
+    },
+    "list": {
+      "additionalProperties": false,
+      "properties": {
+        "models": {
+          "items": {
+            "$ref": "#/$defs/model_id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "models"
+      ],
+      "type": "object"
+    },
+    "record": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "$ref": "#/$defs/model_id"
+        },
+        "record": {
+          "additionalProperties": false,
+          "properties": {
+            "conditions": {
+              "$ref": "#/$defs/conditions"
+            },
+            "fact": {
+              "$ref": "#/$defs/fact_name"
+            },
+            "measured_at_ms": {
+              "type": "integer"
+            },
+            "value": {
+              "$ref": "#/$defs/value"
+            }
+          },
+          "required": [
+            "fact",
+            "value",
+            "conditions",
+            "measured_at_ms"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "model",
+        "record"
+      ],
+      "type": "object"
+    },
+    "show": {
+      "additionalProperties": false,
+      "properties": {
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/fact"
+          },
+          "type": "array"
+        },
+        "model": {
+          "$ref": "#/$defs/model_id"
+        }
+      },
+      "required": [
+        "model",
+        "facts"
+      ],
+      "type": "object"
+    }
+  },
+  "title": "recipebook JSON interface"
+}
