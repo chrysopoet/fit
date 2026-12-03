@@ -191,6 +191,7 @@ fn a_recommended_value_overrides_the_file_and_a_measured_one_overrides_both() {
         layer: Layer::Recommended,
         conditions: Conditions::none(),
         measured_at_ms: None,
+        source: None,
     };
     store.set_recommended(
         &id('a'),
@@ -248,6 +249,7 @@ fn an_invalid_recommended_value_is_refused_not_used() {
         layer: Layer::Recommended,
         conditions: Conditions::none(),
         measured_at_ms: None,
+        source: None,
     };
     store.set_recommended(&id('a'), vec![bad]);
     let b = Recipebook::new(files, store);

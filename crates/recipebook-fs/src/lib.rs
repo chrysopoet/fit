@@ -262,6 +262,24 @@ impl ProfileStore for FsStore {
         })
     }
 
+    fn replace_recommended(
+        &self,
+        id: &ModelId,
+        source: &str,
+        facts: &[recipebook::Fact],
+    ) -> Result<usize> {
+        self.locked(|| {
+            let mut doc = self.read_doc(id)?.unwrap_or_default();
+            let before = doc.recommended.len();
+            doc.recommended
+                .retain(|f| f.source.as_deref() != Some(source));
+            let replaced = before - doc.recommended.len();
+            doc.recommended.extend(facts.iter().cloned());
+            self.write_doc(id, &doc)?;
+            Ok(replaced)
+        })
+    }
+
     fn list(&self) -> Result<Vec<ModelId>> {
         let dir = self.models_dir();
         let mut ids = Vec::new();

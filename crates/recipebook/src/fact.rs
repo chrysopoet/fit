@@ -149,7 +149,7 @@ impl Conditions {
     }
 }
 
-fn check_text(value: &str) -> Result<()> {
+pub(crate) fn check_text(value: &str) -> Result<()> {
     if value.is_empty()
         || value.chars().count() > MAX_TEXT_LEN
         || value.chars().any(char::is_control)
@@ -367,8 +367,12 @@ pub struct Fact {
     pub layer: Layer,
     /// The conditions it holds under.
     pub conditions: Conditions,
-    /// When it was measured, in milliseconds since the Unix epoch, if it was.
+    /// When it was measured, or for a recommended fact when it was made, in milliseconds since the
+    /// Unix epoch, if that is known.
     pub measured_at_ms: Option<u64>,
+    /// Who made it, for a recommended fact that was imported; none for the other layers and for a
+    /// recommended fact written by hand.
+    pub source: Option<String>,
 }
 
 /// A measured value and the conditions it was measured under. A record is never changed.
@@ -414,6 +418,7 @@ impl Record {
             layer: Layer::Measured,
             conditions: self.conditions.clone(),
             measured_at_ms: Some(self.measured_at_ms),
+            source: None,
         }
     }
 }

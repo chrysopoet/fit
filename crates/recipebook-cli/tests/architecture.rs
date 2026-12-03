@@ -8,9 +8,8 @@ use std::path::PathBuf;
 fn allowed(crate_name: &str) -> &'static [&'static str] {
     match crate_name {
         "recipebook" => &[],
-        "recipebook-gguf" | "recipebook-mlx" | "recipebook-fs" | "recipebook-testkit" => {
-            &["recipebook"]
-        }
+        "recipebook-gguf" | "recipebook-mlx" | "recipebook-fs" | "recipebook-profile"
+        | "recipebook-testkit" => &["recipebook"],
         // A stand-in for a product that uses recipebook: its tests do the using.
         "recipebook-consumer" => &[],
         "recipebook-cli" => &[
@@ -18,6 +17,7 @@ fn allowed(crate_name: &str) -> &'static [&'static str] {
             "recipebook-gguf",
             "recipebook-mlx",
             "recipebook-fs",
+            "recipebook-profile",
         ],
         other => panic!("crate '{other}' has no dependency rule; add one with its ADR"),
     }
@@ -60,7 +60,7 @@ fn every_crate_depends_only_on_its_allowed_crates() {
         );
         checked += 1;
     }
-    assert_eq!(checked, 7, "ADRs 0001 and 0002 list seven crates");
+    assert_eq!(checked, 8, "ADRs 0001, 0002 and 0004 list eight crates");
 }
 
 #[test]
@@ -88,7 +88,9 @@ fn every_library_crate_warns_on_missing_docs() {
     for lib in [
         "recipebook",
         "recipebook-gguf",
+        "recipebook-mlx",
         "recipebook-fs",
+        "recipebook-profile",
         "recipebook-testkit",
     ] {
         let src = fs::read_to_string(

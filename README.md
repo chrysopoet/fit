@@ -24,6 +24,7 @@ Another product measures speeds and the effective context, and hands each result
 | [`recipebook`](crates/recipebook/README.md) | The core: facts, the rules that derive them, and the two ports |
 | [`recipebook-gguf`](crates/recipebook-gguf/README.md) | Reads GGUF files: a bounded header reader and the file's SHA-256 |
 | [`recipebook-mlx`](crates/recipebook-mlx/README.md) | Reads MLX folders: `config.json` with limits, and an identity from the weights |
+| [`recipebook-profile`](crates/recipebook-profile/README.md) | The profile document: reads a recommended profile, with limits |
 | [`recipebook-fs`](crates/recipebook-fs/README.md) | The store: plain versioned JSON files in a folder |
 | [`recipebook-cli`](crates/recipebook-cli/README.md) | The `recipebook` command |
 | [`recipebook-testkit`](crates/recipebook-testkit/README.md) | Fake adapters and the contract each adapter passes |

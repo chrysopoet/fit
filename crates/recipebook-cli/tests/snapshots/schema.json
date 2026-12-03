@@ -108,6 +108,13 @@
             "null"
           ]
         },
+        "source": {
+          "description": "Who made a recommended fact that was imported; null for the other layers.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "unit": {
           "type": "string"
         },
@@ -120,7 +127,8 @@
         "value",
         "layer",
         "conditions",
-        "measured_at_ms"
+        "measured_at_ms",
+        "source"
       ],
       "type": "object"
     },
@@ -298,6 +306,59 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "The input of `recipebook record` and every --json output. Fact names are in $defs.fact_name, with their unit, kind, whether a measurement can record them and the conditions a record needs (x-needs).",
   "input": {
+    "import": {
+      "additionalProperties": false,
+      "description": "A recommended profile for one model. A new one from a source replaces that source's earlier one; an empty facts list takes it back. At most 1 MiB, nested at most 4 deep.",
+      "properties": {
+        "facts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "conditions": {
+                "$ref": "#/$defs/conditions"
+              },
+              "fact": {
+                "$ref": "#/$defs/fact_name"
+              },
+              "value": {
+                "$ref": "#/$defs/value"
+              }
+            },
+            "required": [
+              "fact",
+              "value"
+            ],
+            "type": "object"
+          },
+          "maxItems": 256,
+          "type": "array"
+        },
+        "issued_at_ms": {
+          "description": "Milliseconds since the Unix epoch. When absent, the time of the command.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "model": {
+          "$ref": "#/$defs/model_id"
+        },
+        "source": {
+          "description": "Who made it. A new profile from the same source replaces the earlier one.",
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "const": 1
+        }
+      },
+      "required": [
+        "version",
+        "model",
+        "source",
+        "facts"
+      ],
+      "type": "object"
+    },
     "record": {
       "additionalProperties": false,
       "properties": {
@@ -331,6 +392,32 @@
   "outputs": {
     "error": {
       "$ref": "#/$defs/error"
+    },
+    "import": {
+      "additionalProperties": false,
+      "properties": {
+        "kept": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "model": {
+          "$ref": "#/$defs/model_id"
+        },
+        "replaced": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "source",
+        "kept",
+        "replaced"
+      ],
+      "type": "object"
     },
     "list": {
       "additionalProperties": false,

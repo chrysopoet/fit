@@ -26,6 +26,7 @@ Start here:
   recipebook show model.gguf              what is known about a model, read from its file
   recipebook show model.gguf --json       the same, as JSON
   recipebook record --input speed.json    add a measured value (see `recipebook schema` for the input)
+  recipebook import --input profile.json  keep a recommended profile (see `recipebook schema` for the input)
   recipebook list                         the models something is kept for
 
 recipebook reports facts about a model and decides nothing. `recipebook schema` prints the JSON Schema
@@ -50,6 +51,9 @@ enum Command {
     Show(Box<ShowArgs>),
     /// Add a measured value. The input is JSON, from --input or standard input; see `recipebook schema`.
     Record(RecordArgs),
+    /// Keep a recommended profile for a model. The input is JSON, from --input or standard input;
+    /// see `recipebook schema`.
+    Import(ImportArgs),
     /// List the models something is kept for.
     List,
     /// Print the JSON Schema of the input and of every --json output.
@@ -88,6 +92,13 @@ struct ShowArgs {
     /// Only effective contexts found by this version of the probe.
     #[arg(long)]
     probe_version: Option<String>,
+}
+
+#[derive(Args)]
+struct ImportArgs {
+    /// The JSON file to read. Without it, standard input.
+    #[arg(long, value_name = "FILE")]
+    input: Option<PathBuf>,
 }
 
 #[derive(Args)]
@@ -170,6 +181,7 @@ fn run(cli: &Cli) -> Result<(), Failure> {
         }
         Command::Show(args) => show(cli, args),
         Command::Record(args) => record(cli, args),
+        Command::Import(args) => import(cli, args),
         Command::List => {
             let ids = book(cli)?.list().map_err(|e| Failure::from_core(&e))?;
             if cli.json {
@@ -250,6 +262,7 @@ fn profile_json(profile: &Profile) -> Json {
             json!({
                 "fact": f.name.key(), "value": value_json(&f.value), "unit": f.name.spec().unit, "layer": f.layer.name(),
                 "conditions": conditions_json(&f.conditions), "measured_at_ms": f.measured_at_ms,
+                "source": f.source,
             })
         })
         .collect();
@@ -264,8 +277,12 @@ fn fact_line(f: &Fact) -> String {
         Value::Flag(b) => b.to_string(),
     };
     let unit = f.name.spec().unit;
+    let from = f
+        .source
+        .as_ref()
+        .map_or(String::new(), |s| format!(": {s}"));
     format!(
-        "{} = {value}{}{} ({})",
+        "{} = {value}{}{} ({}{from})",
         f.name.key(),
         if unit.is_empty() { "" } else { " " },
         unit,
@@ -281,21 +298,31 @@ fn unreadable(what: String) -> Failure {
     }
 }
 
-fn read_input(args: &RecordArgs) -> Result<String, Failure> {
-    match &args.input {
-        Some(path) => std::fs::read_to_string(path)
-            .map_err(|e| unreadable(format!("cannot read {}: {e}", path.display()))),
-        None if std::io::stdin().is_terminal() => Err(Failure::usage(
-            "give the record with --input FILE, or on standard input",
-        )),
-        None => {
-            let mut text = String::new();
-            std::io::stdin()
-                .read_to_string(&mut text)
-                .map_err(|e| unreadable(format!("cannot read standard input: {e}")))?;
-            Ok(text)
+/// The most a command reads as input, from a file or standard input, in bytes.
+const MAX_INPUT_BYTES: u64 = recipebook_profile::MAX_DOCUMENT_BYTES as u64;
+
+fn read_input(input: &Option<PathBuf>) -> Result<String, Failure> {
+    let mut text = String::new();
+    let read = match input {
+        Some(path) => std::fs::File::open(path)
+            .and_then(|f| f.take(MAX_INPUT_BYTES + 1).read_to_string(&mut text))
+            .map_err(|e| unreadable(format!("cannot read {}: {e}", path.display())))?,
+        None if std::io::stdin().is_terminal() => {
+            return Err(Failure::usage(
+                "give the input with --input FILE, or on standard input",
+            ))
         }
+        None => std::io::stdin()
+            .take(MAX_INPUT_BYTES + 1)
+            .read_to_string(&mut text)
+            .map_err(|e| unreadable(format!("cannot read standard input: {e}")))?,
+    };
+    if read as u64 > MAX_INPUT_BYTES {
+        return Err(invalid(format!(
+            "the input is over {MAX_INPUT_BYTES} bytes"
+        )));
     }
+    Ok(text)
 }
 
 fn invalid(detail: impl Into<String>) -> Failure {
@@ -379,7 +406,7 @@ fn record(cli: &Cli, args: &RecordArgs) -> Result<(), Failure> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
-    let (id, record) = parse_record(&read_input(args)?, now)?;
+    let (id, record) = parse_record(&read_input(&args.input)?, now)?;
     book(cli)?
         .record(&id, &record)
         .map_err(|e| Failure::from_core(&e))?;
@@ -390,5 +417,28 @@ fn record(cli: &Cli, args: &RecordArgs) -> Result<(), Failure> {
         .to_string())
     } else {
         out(&format!("recorded {} for {id}", record.fact.key()))
+    }
+}
+
+fn import(cli: &Cli, args: &ImportArgs) -> Result<(), Failure> {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
+    let profile = recipebook_profile::parse(read_input(&args.input)?.as_bytes(), now)
+        .map_err(|e| Failure::from_core(&e))?;
+    let done = book(cli)?
+        .import(&profile)
+        .map_err(|e| Failure::from_core(&e))?;
+    if cli.json {
+        out(
+            &json!({"model": profile.model.as_str(), "source": profile.source,
+            "kept": done.kept, "replaced": done.replaced})
+            .to_string(),
+        )
+    } else {
+        out(&format!(
+            "imported {} facts from {} for {} ({} replaced)",
+            done.kept, profile.source, profile.model, done.replaced
+        ))
     }
 }

@@ -143,12 +143,21 @@ pub fn recommended_from_json(json: &Json) -> Result<Fact> {
                 .ok_or_else(|| bad("measured_at_ms is not a whole number"))?,
         ),
     };
+    let source = match o.get("source") {
+        None | Some(Json::Null) => None,
+        Some(t) => Some(
+            t.as_str()
+                .ok_or_else(|| bad("source is not text"))?
+                .to_string(),
+        ),
+    };
     Ok(Fact {
         name,
         value,
         layer: Layer::Recommended,
         conditions,
         measured_at_ms,
+        source,
     })
 }
 
@@ -159,6 +168,7 @@ pub fn recommended_to_json(fact: &Fact) -> Json {
         "value": value_to_json(&fact.value),
         "conditions": conditions_to_json(&fact.conditions),
         "measured_at_ms": fact.measured_at_ms,
+        "source": fact.source,
     })
 }
 

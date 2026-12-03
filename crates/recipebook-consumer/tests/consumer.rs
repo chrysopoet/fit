@@ -138,3 +138,37 @@ fn a_product_composes_the_formats_it_wants_and_reads_a_gguf_file_and_an_mlx_fold
         "unsupported_format"
     );
 }
+
+#[test]
+fn a_product_that_collects_profiles_imports_one_and_reads_it_back_with_the_libraries_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("model.gguf");
+    fs::write(&file, model("qwen3", &dense_entries(2, 8, 128))).unwrap();
+    let book = Recipebook::new(GgufFiles, FsStore::open(&dir.path().join("store")).unwrap());
+    let id = book
+        .lookup(&ModelRef::File(file.clone()), &Conditions::none())
+        .unwrap()
+        .id;
+
+    // What a collector fetched: it checked where it came from, and now parses and imports it.
+    let fetched = format!(
+        r#"{{"version": 1, "model": "{id}", "source": "a catalog", "issued_at_ms": 5,
+            "facts": [{{"fact": "trained_context", "value": 8192}}]}}"#
+    );
+    let profile = recipebook_profile::parse(fetched.as_bytes(), 0).unwrap();
+    let done = book.import(&profile).unwrap();
+    assert_eq!((done.kept, done.replaced), (1, 0));
+
+    let found = book
+        .lookup(&ModelRef::File(file), &Conditions::none())
+        .unwrap();
+    let fact = found.get(FactName::TrainedContext).unwrap();
+    assert_eq!(
+        (fact.layer, fact.value.clone(), fact.source.clone()),
+        (
+            Layer::Recommended,
+            Value::Integer(8192),
+            Some("a catalog".to_string())
+        )
+    );
+}

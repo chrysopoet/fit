@@ -57,6 +57,11 @@ pub trait ProfileStore {
     /// Adds a record. Records already kept are not changed or removed.
     fn append(&self, id: &ModelId, record: &Record) -> Result<()>;
 
+    /// Swaps the recommended facts of one source for a model, in one write: the facts of that
+    /// source are replaced by `facts`, and those of other sources stay. Gives how many facts of
+    /// the source were replaced.
+    fn replace_recommended(&self, id: &ModelId, source: &str, facts: &[Fact]) -> Result<usize>;
+
     /// The models something is kept for, in a fixed order.
     fn list(&self) -> Result<Vec<ModelId>>;
 
@@ -91,6 +96,9 @@ impl<T: ProfileStore + ?Sized> ProfileStore for &T {
     }
     fn append(&self, id: &ModelId, record: &Record) -> Result<()> {
         (**self).append(id, record)
+    }
+    fn replace_recommended(&self, id: &ModelId, source: &str, facts: &[Fact]) -> Result<usize> {
+        (**self).replace_recommended(id, source, facts)
     }
     fn list(&self) -> Result<Vec<ModelId>> {
         (**self).list()
