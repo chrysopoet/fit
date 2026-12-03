@@ -1,0 +1,44 @@
+# recipebook-cli
+
+The `recipebook` command. It parses arguments, calls the libraries and prints the answer; it holds no logic another caller would need.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `recipebook show FILE` or `show --id SHA256` | The facts known about a model: a GGUF file or an MLX folder. It is read, and kept for later |
+| `recipebook record [--input FILE]` | Adds a measured value, from JSON in a file or on standard input |
+| `recipebook list` | The models something is kept for |
+| `recipebook schema` | The JSON Schema of the input and of every `--json` output |
+
+`recipebook --help` prints the flags of each command and a start-here text. `show` takes the conditions as flags (`--engine`, `--machine`, `--cache-type`, …); a fact answers only if it holds under each one given.
+
+## Output and exit codes
+
+Results go to standard output, errors to standard error as `recipebook: <message>`. With `--json`, an error is `{"error": {"code", "message"}}`; match the `code`. The shape of every output is in `recipebook schema`.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Done |
+| 1 | A file, the store or the output could not be read or written |
+| 2 | The request was wrong: usage, invalid input, an unknown model, a file in no supported format |
+| 141 | Output closed |
+
+## A record
+
+```json
+{"model": "<sha256 of the file>", "fact": "generation_tokens_per_second", "value": 42.5,
+ "conditions": {"engine": "llama.cpp", "engine_version": "b12681", "machine": "m5", "cache_type": "f16", "context": "4096"}}
+```
+
+`measured_at_ms` is optional; the time of the command is used when it is absent. Each fact needs certain conditions: `recipebook schema` lists them as `x-needs`.
+
+## Settings
+
+| Setting | Flag | Variable | Default |
+|---|---|---|---|
+| The store's folder | `--store` | `RECIPEBOOK_DIR` | `~/.chrysopoet/recipebook` |
+
+## Decided by
+
+[ADR 0001](../../docs/adr/0001-recipebook-product.md) and [ADR 0002](../../docs/adr/0002-mlx-models.md).

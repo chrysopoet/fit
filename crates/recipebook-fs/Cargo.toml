@@ -1,0 +1,15 @@
+[package]
+name = "recipebook-fs"
+description = "The recipebook adapter for the profile store: plain versioned JSON files in a folder."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+recipebook = { path = "../recipebook" }
+serde_json.workspace = true
+
+[dev-dependencies]
+recipebook-testkit = { path = "../recipebook-testkit" }
+tempfile = "3"

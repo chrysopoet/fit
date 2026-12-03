@@ -1,0 +1,104 @@
+//! The two ports the core needs from outside. An adapter implements one; the core never names an
+//! adapter. Each adapter passes the contract in `recipebook-testkit`.
+
+use std::path::Path;
+
+use crate::error::Result;
+use crate::fact::{Fact, Record};
+use crate::model::{FileFacts, ModelId};
+
+/// What identifies the state of a file without reading it: its real path, size and modification time.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileStamp {
+    /// The real path of the file.
+    pub path: String,
+    /// The size of the file in bytes.
+    pub size_bytes: u64,
+    /// The modification time, in milliseconds since the Unix epoch.
+    pub modified_ms: u64,
+}
+
+/// A model format: how to identify a file and read its header.
+pub trait ModelFile {
+    /// Whether a path is in this adapter's format, found cheaply and without reading the weights.
+    /// A path that cannot be looked at is an error, so a missing file is never taken for a
+    /// foreign one.
+    fn accepts(&self, path: &Path) -> Result<bool>;
+
+    /// The stamp of a file, to find out whether it changed since its identity was worked out.
+    fn stamp(&self, path: &Path) -> Result<FileStamp>;
+
+    /// The identity of a file: the SHA-256 of all its bytes.
+    fn identify(&self, path: &Path) -> Result<ModelId>;
+
+    /// The size and structure of a file, read from its header without loading the weights.
+    fn read(&self, path: &Path) -> Result<FileFacts>;
+}
+
+/// What the store keeps for one model.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ModelDoc {
+    /// What was read from the model's file, when it was read.
+    pub file: Option<FileFacts>,
+    /// The facts of a recommended profile.
+    pub recommended: Vec<Fact>,
+    /// The records of measured values, oldest first.
+    pub records: Vec<Record>,
+}
+
+/// Where profiles and records are kept.
+pub trait ProfileStore {
+    /// What is kept for a model, or `None` when nothing is.
+    fn read(&self, id: &ModelId) -> Result<Option<ModelDoc>>;
+
+    /// Keeps what was read from a model's file, replacing an earlier copy.
+    fn keep_file(&self, id: &ModelId, file: &FileFacts) -> Result<()>;
+
+    /// Adds a record. Records already kept are not changed or removed.
+    fn append(&self, id: &ModelId, record: &Record) -> Result<()>;
+
+    /// The models something is kept for, in a fixed order.
+    fn list(&self) -> Result<Vec<ModelId>>;
+
+    /// The identity worked out for a file in this state, if one was kept.
+    fn identity(&self, stamp: &FileStamp) -> Result<Option<ModelId>>;
+
+    /// Keeps the identity worked out for a file in this state.
+    fn keep_identity(&self, stamp: &FileStamp, id: &ModelId) -> Result<()>;
+}
+
+impl<T: ModelFile + ?Sized> ModelFile for &T {
+    fn accepts(&self, path: &Path) -> Result<bool> {
+        (**self).accepts(path)
+    }
+    fn stamp(&self, path: &Path) -> Result<FileStamp> {
+        (**self).stamp(path)
+    }
+    fn identify(&self, path: &Path) -> Result<ModelId> {
+        (**self).identify(path)
+    }
+    fn read(&self, path: &Path) -> Result<FileFacts> {
+        (**self).read(path)
+    }
+}
+
+impl<T: ProfileStore + ?Sized> ProfileStore for &T {
+    fn read(&self, id: &ModelId) -> Result<Option<ModelDoc>> {
+        (**self).read(id)
+    }
+    fn keep_file(&self, id: &ModelId, file: &FileFacts) -> Result<()> {
+        (**self).keep_file(id, file)
+    }
+    fn append(&self, id: &ModelId, record: &Record) -> Result<()> {
+        (**self).append(id, record)
+    }
+    fn list(&self) -> Result<Vec<ModelId>> {
+        (**self).list()
+    }
+    fn identity(&self, stamp: &FileStamp) -> Result<Option<ModelId>> {
+        (**self).identity(stamp)
+    }
+    fn keep_identity(&self, stamp: &FileStamp, id: &ModelId) -> Result<()> {
+        (**self).keep_identity(stamp, id)
+    }
+}

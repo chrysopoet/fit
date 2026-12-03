@@ -1,0 +1,49 @@
+# recipebook-gguf
+
+The adapter of `ModelFile` for GGUF files. It holds no decision: what a structure means is the core's.
+
+## What it does
+
+- **`accepts`:** a file whose first four bytes are `GGUF`. A folder is not a GGUF file.
+- **`identify`:** the SHA-256 of all of a file's bytes, read in 1 MiB blocks.
+- **`stamp`:** the real path, size and modification time, so the core knows when a file changed.
+- **`read`:** the file's size, and its structure from the header, without loading the weights.
+- **`read_header_stream` and `structure`:** for a product that has a reader and no path, such as one that streams a download. The header is read from a reader that cannot seek, reading and dropping what it does not keep, with the same limits; a test checks that it gives the same answer as the seeking reader on every mutated header.
+
+## What it reads
+
+Only the keys it needs, after the architecture's name: the layer count, the trained context, the number of experts, the heads, key and value lengths, the recurrent keys and the pooling type. Also `tokenizer.chat_template`, when it is a string of at most 1 MiB: the core says what it says. A longer one is skipped, and gives no template facts. A template that is not UTF-8 is still searched. Every other value, including a tokenizer with hundreds of thousands of strings, is skipped without being held.
+
+Two shapes are understood, and checked against llama.cpp's own logs:
+
+- **Dense:** every layer has a cache.
+- **Hybrid:** one attention layer in every `full_attention_interval`, the others recurrent, and the layers of a next-token head left out.
+
+An architecture with a sliding window, a compressed cache or another recurrent shape has no layers: the facts that need them are absent.
+
+## What it refuses
+
+| Input | Error |
+|---|---|
+| Not GGUF, cut short, an unknown version or value type, or without a usable architecture, layer count or context | `unsupported_format` |
+| More than 65,536 entries, a key over 1 KiB, a kept string or array over 4 KiB or 4,096 elements, an array of over 2^26 elements, or arrays nested more than two deep | `header_over_limit` |
+| A file that cannot be opened or read, or a folder | `unreadable_file` |
+
+Every length is also checked against the bytes the file has left.
+
+## Tests
+
+| Test | Group |
+|---|---|
+| Unit, contract, mutation fuzz and random-input tests, with GGUF files built in memory | 5 minutes |
+| `tests/real_models.rs`: cache and recurrent state of four real models equal what llama.cpp logs, to the byte, and the template facts and pooling of six real files are as their templates say | 30 minutes, opt-in |
+
+The real-model tests are `#[ignore]`d and pinned by SHA-256. Run them with the folder of the files:
+
+```sh
+RECIPEBOOK_MODELS=/path/to/models cargo test -p recipebook-gguf --test real_models -- --ignored
+```
+
+## Decided by
+
+[ADR 0001](../../docs/adr/0001-recipebook-product.md), [ADR 0002](../../docs/adr/0002-mlx-models.md) and [ADR 0003](../../docs/adr/0003-chat-template-facts.md).

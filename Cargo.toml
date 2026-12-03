@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/recipebook",
+    "crates/recipebook-gguf",
+    "crates/recipebook-mlx",
+    "crates/recipebook-fs",
+    "crates/recipebook-testkit",
+    "crates/recipebook-consumer",
+    "crates/recipebook-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+
+[workspace.dependencies]
+clap = { version = "4", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+# Hashing a model file is the slow part of a test, and a debug build of it is ten times slower.
+[profile.dev.package.sha2]
+opt-level = 3

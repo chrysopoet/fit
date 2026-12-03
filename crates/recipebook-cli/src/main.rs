@@ -1,0 +1,394 @@
+//! The `recipebook` command. It parses arguments, calls the libraries and prints the answer; every
+//! rule is in the library crates. The shape of its output is in `recipebook schema`.
+
+mod error;
+mod schema;
+
+use std::io::{IsTerminal, Read, Write};
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use clap::{ArgGroup, Args, Parser, Subcommand};
+use recipebook::{
+    Condition, Conditions, Fact, FactName, Formats, ModelId, ModelRef, Profile, Recipebook, Record,
+    Value, ValueKind,
+};
+use recipebook_fs::FsStore;
+use recipebook_gguf::GgufFiles;
+use recipebook_mlx::MlxFiles;
+use serde_json::{json, Value as Json};
+
+use error::Failure;
+
+const START_HERE: &str = "\
+Start here:
+  recipebook show model.gguf              what is known about a model, read from its file
+  recipebook show model.gguf --json       the same, as JSON
+  recipebook record --input speed.json    add a measured value (see `recipebook schema` for the input)
+  recipebook list                         the models something is kept for
+
+recipebook reports facts about a model and decides nothing. `recipebook schema` prints the JSON Schema
+of the input and of every --json output, with the name, unit and conditions of each fact.";
+
+#[derive(Parser)]
+#[command(name = "recipebook", version, about = "Facts about each model: read from its file, recommended, and measured.", after_help = START_HERE)]
+struct Cli {
+    /// Print JSON on standard output, and JSON errors on standard error.
+    #[arg(long, global = true)]
+    json: bool,
+    /// The folder of the store. Else the environment variable RECIPEBOOK_DIR, else ~/.chrysopoet/recipebook.
+    #[arg(long, global = true, value_name = "DIR")]
+    store: Option<PathBuf>,
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Show what is known about a model: the facts of its file, recommended values and measurements.
+    Show(Box<ShowArgs>),
+    /// Add a measured value. The input is JSON, from --input or standard input; see `recipebook schema`.
+    Record(RecordArgs),
+    /// List the models something is kept for.
+    List,
+    /// Print the JSON Schema of the input and of every --json output.
+    Schema,
+}
+
+#[derive(Args)]
+#[command(group(ArgGroup::new("model").required(true).args(["file", "id"])))]
+struct ShowArgs {
+    /// The model: a GGUF file or an MLX folder. Its facts are read from it, and kept for later.
+    file: Option<PathBuf>,
+    /// A model already known, by the SHA-256 of its file.
+    #[arg(long, value_name = "SHA256")]
+    id: Option<String>,
+    /// Only facts that hold under this engine.
+    #[arg(long)]
+    engine: Option<String>,
+    /// Only facts that hold under this engine version.
+    #[arg(long)]
+    engine_version: Option<String>,
+    /// Only facts measured on this machine.
+    #[arg(long)]
+    machine: Option<String>,
+    /// The cache type: f16, q8_0 or q4_0. The cache fact is worked out for it; f16 when not given.
+    #[arg(long)]
+    cache_type: Option<String>,
+    /// Only speeds measured at this depth of context, in tokens.
+    #[arg(long)]
+    context: Option<String>,
+    /// Only effective contexts found by testing this context size, in tokens.
+    #[arg(long)]
+    tested_context: Option<String>,
+    /// Only effective contexts found by this probe.
+    #[arg(long)]
+    probe: Option<String>,
+    /// Only effective contexts found by this version of the probe.
+    #[arg(long)]
+    probe_version: Option<String>,
+}
+
+#[derive(Args)]
+struct RecordArgs {
+    /// The JSON file to read. Without it, standard input.
+    #[arg(long, value_name = "FILE")]
+    input: Option<PathBuf>,
+}
+
+fn main() -> ExitCode {
+    let json = wants_json(std::env::args());
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(e) if e.use_stderr() => {
+            let first = e.to_string();
+            let first = first
+                .lines()
+                .next()
+                .unwrap_or("")
+                .trim_start_matches("error: ")
+                .to_string();
+            return fail(&Failure::usage(first), json);
+        }
+        Err(e) => {
+            // Help and version go to standard output and are not errors.
+            let _ = e.print();
+            return ExitCode::SUCCESS;
+        }
+    };
+    match run(&cli) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(failure) => fail(&failure, cli.json),
+    }
+}
+
+/// Whether `--json` is given before the command's own arguments end.
+fn wants_json(args: impl Iterator<Item = String>) -> bool {
+    args.skip(1)
+        .take_while(|a| a != "--")
+        .any(|a| a == "--json")
+}
+
+fn fail(failure: &Failure, json: bool) -> ExitCode {
+    let text = if json {
+        json!({"error": {"code": failure.code, "message": failure.message}}).to_string()
+    } else {
+        format!("recipebook: {}", failure.message)
+    };
+    let _ = writeln!(std::io::stderr(), "{text}");
+    ExitCode::from(failure.exit)
+}
+
+/// Prints a line of the result. A closed output is the end of the command, not a failure to report.
+fn out(line: &str) -> Result<(), Failure> {
+    match writeln!(std::io::stdout(), "{line}") {
+        Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => std::process::exit(141),
+        Err(e) => Err(Failure {
+            code: "store_failed",
+            message: format!("cannot write the result: {e}"),
+            exit: 1,
+        }),
+        Ok(()) => Ok(()),
+    }
+}
+
+fn book(cli: &Cli) -> Result<Recipebook<Formats, FsStore>, Failure> {
+    let dir = recipebook_fs::location(cli.store.as_deref(), &|name| std::env::var(name).ok())
+        .map_err(|e| Failure::from_core(&e))?;
+    let store = FsStore::open(&dir).map_err(|e| Failure::from_core(&e))?;
+    Ok(Recipebook::new(
+        Formats::new().with(GgufFiles).with(MlxFiles),
+        store,
+    ))
+}
+
+fn run(cli: &Cli) -> Result<(), Failure> {
+    match &cli.command {
+        Command::Schema => {
+            out(&serde_json::to_string_pretty(&schema::document()).expect("a schema is JSON"))
+        }
+        Command::Show(args) => show(cli, args),
+        Command::Record(args) => record(cli, args),
+        Command::List => {
+            let ids = book(cli)?.list().map_err(|e| Failure::from_core(&e))?;
+            if cli.json {
+                out(
+                    &json!({"models": ids.iter().map(ModelId::as_str).collect::<Vec<_>>()})
+                        .to_string(),
+                )
+            } else {
+                ids.iter().try_for_each(|id| out(id.as_str()))
+            }
+        }
+    }
+}
+
+fn conditions_of(args: &ShowArgs) -> Result<Conditions, Failure> {
+    let given = [
+        (Condition::Engine, &args.engine),
+        (Condition::EngineVersion, &args.engine_version),
+        (Condition::Machine, &args.machine),
+        (Condition::CacheType, &args.cache_type),
+        (Condition::Context, &args.context),
+        (Condition::TestedContext, &args.tested_context),
+        (Condition::Probe, &args.probe),
+        (Condition::ProbeVersion, &args.probe_version),
+    ];
+    let mut conditions = Conditions::none();
+    for (condition, value) in given {
+        if let Some(v) = value {
+            conditions = conditions
+                .with(condition, v)
+                .map_err(|e| Failure::from_core(&e))?;
+        }
+    }
+    Ok(conditions)
+}
+
+fn show(cli: &Cli, args: &ShowArgs) -> Result<(), Failure> {
+    let conditions = conditions_of(args)?;
+    let model = match (&args.file, &args.id) {
+        (Some(file), _) => ModelRef::File(file.clone()),
+        (None, Some(id)) => ModelRef::Id(ModelId::parse(id).map_err(|e| Failure::from_core(&e))?),
+        (None, None) => return Err(Failure::usage("give a model file or --id")),
+    };
+    let profile = book(cli)?
+        .lookup(&model, &conditions)
+        .map_err(|e| Failure::from_core(&e))?;
+    if cli.json {
+        out(&profile_json(&profile).to_string())
+    } else {
+        out(&format!("model {}", profile.id))?;
+        profile.facts.iter().try_for_each(|f| out(&fact_line(f)))
+    }
+}
+
+fn value_json(value: &Value) -> Json {
+    match value {
+        Value::Integer(n) => json!(n),
+        Value::Float(x) => json!(x),
+        Value::Text(t) => json!(t),
+        Value::Flag(b) => json!(b),
+    }
+}
+
+fn conditions_json(conditions: &Conditions) -> Json {
+    Json::Object(
+        conditions
+            .iter()
+            .map(|(c, v)| (c.name().to_string(), json!(v)))
+            .collect(),
+    )
+}
+
+fn profile_json(profile: &Profile) -> Json {
+    let facts: Vec<Json> = profile
+        .facts
+        .iter()
+        .map(|f| {
+            json!({
+                "fact": f.name.key(), "value": value_json(&f.value), "unit": f.name.spec().unit, "layer": f.layer.name(),
+                "conditions": conditions_json(&f.conditions), "measured_at_ms": f.measured_at_ms,
+            })
+        })
+        .collect();
+    json!({"model": profile.id.as_str(), "facts": facts})
+}
+
+fn fact_line(f: &Fact) -> String {
+    let value = match &f.value {
+        Value::Integer(n) => n.to_string(),
+        Value::Float(x) => x.to_string(),
+        Value::Text(t) => t.clone(),
+        Value::Flag(b) => b.to_string(),
+    };
+    let unit = f.name.spec().unit;
+    format!(
+        "{} = {value}{}{} ({})",
+        f.name.key(),
+        if unit.is_empty() { "" } else { " " },
+        unit,
+        f.layer.name()
+    )
+}
+
+fn unreadable(what: String) -> Failure {
+    Failure {
+        code: "unreadable_file",
+        message: what,
+        exit: 1,
+    }
+}
+
+fn read_input(args: &RecordArgs) -> Result<String, Failure> {
+    match &args.input {
+        Some(path) => std::fs::read_to_string(path)
+            .map_err(|e| unreadable(format!("cannot read {}: {e}", path.display()))),
+        None if std::io::stdin().is_terminal() => Err(Failure::usage(
+            "give the record with --input FILE, or on standard input",
+        )),
+        None => {
+            let mut text = String::new();
+            std::io::stdin()
+                .read_to_string(&mut text)
+                .map_err(|e| unreadable(format!("cannot read standard input: {e}")))?;
+            Ok(text)
+        }
+    }
+}
+
+fn invalid(detail: impl Into<String>) -> Failure {
+    Failure::from_core(&recipebook::Error::InvalidInput {
+        detail: detail.into(),
+    })
+}
+
+/// The record in `record`'s input, and the model it is for.
+fn parse_record(text: &str, now_ms: u64) -> Result<(ModelId, Record), Failure> {
+    let json: Json =
+        serde_json::from_str(text).map_err(|e| invalid(format!("the input is not JSON: {e}")))?;
+    let object = json
+        .as_object()
+        .ok_or_else(|| invalid("the input is not a JSON object"))?;
+    for key in object.keys() {
+        if !["model", "fact", "value", "conditions", "measured_at_ms"].contains(&key.as_str()) {
+            return Err(invalid(format!("the input has an unknown field {key:?}")));
+        }
+    }
+    let text_of = |key: &str| {
+        object
+            .get(key)
+            .and_then(Json::as_str)
+            .ok_or_else(|| invalid(format!("{key} is missing or is not text")))
+    };
+    let model = ModelId::parse(text_of("model")?).map_err(|e| Failure::from_core(&e))?;
+    let fact = FactName::parse(text_of("fact")?).map_err(|e| Failure::from_core(&e))?;
+    let raw = object
+        .get("value")
+        .ok_or_else(|| invalid("value is missing"))?;
+    let value = match (fact.spec().kind, raw) {
+        (ValueKind::Integer, Json::Number(n)) => Value::Integer(
+            n.as_u64()
+                .ok_or_else(|| invalid("value is not a whole number"))?,
+        ),
+        (ValueKind::Float, Json::Number(n)) => {
+            Value::Float(n.as_f64().ok_or_else(|| invalid("value is not a number"))?)
+        }
+        (ValueKind::Text, Json::String(t)) => Value::Text(t.clone()),
+        (ValueKind::Flag, Json::Bool(b)) => Value::Flag(*b),
+        _ => {
+            return Err(invalid(format!(
+                "the value of {} has the wrong kind",
+                fact.key()
+            )))
+        }
+    };
+    let mut conditions = Conditions::none();
+    for (key, v) in object
+        .get("conditions")
+        .and_then(Json::as_object)
+        .ok_or_else(|| invalid("conditions is missing or is not an object"))?
+    {
+        let condition = Condition::parse(key).map_err(|e| Failure::from_core(&e))?;
+        let v = v
+            .as_str()
+            .ok_or_else(|| invalid(format!("the condition {key} is not text")))?;
+        conditions = conditions
+            .with(condition, v)
+            .map_err(|e| Failure::from_core(&e))?;
+    }
+    let measured_at_ms = match object.get("measured_at_ms") {
+        None => now_ms,
+        Some(t) => t
+            .as_u64()
+            .ok_or_else(|| invalid("measured_at_ms is not a whole number"))?,
+    };
+    Ok((
+        model,
+        Record {
+            fact,
+            value,
+            conditions,
+            measured_at_ms,
+        },
+    ))
+}
+
+fn record(cli: &Cli, args: &RecordArgs) -> Result<(), Failure> {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
+    let (id, record) = parse_record(&read_input(args)?, now)?;
+    book(cli)?
+        .record(&id, &record)
+        .map_err(|e| Failure::from_core(&e))?;
+    if cli.json {
+        out(&json!({"model": id.as_str(), "record": {
+            "fact": record.fact.key(), "value": value_json(&record.value),
+            "conditions": conditions_json(&record.conditions), "measured_at_ms": record.measured_at_ms}})
+        .to_string())
+    } else {
+        out(&format!("recorded {} for {id}", record.fact.key()))
+    }
+}
