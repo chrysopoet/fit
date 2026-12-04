@@ -109,6 +109,9 @@ pub fn structure(bytes: &[u8]) -> Result<ModelStructure, ConfigError> {
         embedding: None,
         cache_types: vec![CacheType::F16],
         layers,
+        // A value that is not a usable dimension is not stated, so its fact is absent (ADR 0006).
+        vocabulary_size: dimension(config, "vocab_size").ok().flatten(),
+        hidden_size: dimension(config, "hidden_size").ok().flatten(),
     })
 }
 

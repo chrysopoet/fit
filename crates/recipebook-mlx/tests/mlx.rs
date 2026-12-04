@@ -378,6 +378,8 @@ fn mlx_folders_pass_the_model_file_contract() {
                 };
                 28
             ]),
+            vocabulary_size: Some(151936),
+            hidden_size: Some(1024),
         },
     };
     model_file_contract(
@@ -641,4 +643,21 @@ fn a_hybrid_config_that_cannot_be_read_whole_has_no_layers() {
         c["text_config"][key] = value.clone();
         assert_eq!(read(&c).unwrap().structure.layers, None, "{key} = {value}");
     }
+}
+
+#[test]
+fn the_vocabulary_and_the_width_come_from_the_config_and_a_bad_value_is_absent() {
+    let dir = folder(&qwen3_config(), &[("model.safetensors", &[7; 64])]);
+    let s = MlxFiles.read(dir.path()).unwrap().structure;
+    assert_eq!(
+        (s.vocabulary_size, s.hidden_size),
+        (Some(151_936), Some(1024))
+    );
+    let mut config = qwen3_config();
+    config["vocab_size"] = json!("many");
+    let dir = folder(&config, &[("model.safetensors", &[7; 64])]);
+    assert_eq!(
+        MlxFiles.read(dir.path()).unwrap().structure.vocabulary_size,
+        None
+    );
 }

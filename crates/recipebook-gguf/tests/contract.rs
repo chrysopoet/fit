@@ -37,6 +37,8 @@ fn gguf_files_pass_the_model_file_contract() {
                 };
                 2
             ]),
+            vocabulary_size: None,
+            hidden_size: None,
         },
     };
     model_file_contract(
