@@ -453,3 +453,32 @@ fn a_pooling_type_makes_an_embedding_model() {
         Some(false)
     );
 }
+
+#[test]
+fn the_vocabulary_is_the_length_of_the_token_list_and_the_width_is_the_embedding_length() {
+    let tokens = vec!["a"; 5000]; // over the length of an array that is kept, so only its length is read
+    let bytes = gguf(
+        3,
+        &[
+            ("general.architecture", V::Str("qwen3")),
+            ("qwen3.block_count", V::U32(2)),
+            ("qwen3.context_length", V::U32(4096)),
+            ("qwen3.embedding_length", V::U32(2560)),
+            ("qwen3.attention.head_count_kv", V::U32(8)),
+            ("qwen3.attention.key_length", V::U32(128)),
+            ("qwen3.attention.value_length", V::U32(128)),
+            ("tokenizer.ggml.tokens", V::ArrStr(tokens)),
+        ],
+    );
+    let s = read(&bytes).unwrap().structure;
+    assert_eq!(s.vocabulary_size, Some(5000));
+    assert_eq!(s.hidden_size, Some(2560));
+}
+
+#[test]
+fn a_file_without_a_token_list_or_an_embedding_length_has_neither_fact() {
+    let s = read(&model("qwen3", &dense_entries(2, 8, 128)))
+        .unwrap()
+        .structure;
+    assert_eq!((s.vocabulary_size, s.hidden_size), (None, None));
+}

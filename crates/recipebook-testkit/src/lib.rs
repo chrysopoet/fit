@@ -246,6 +246,8 @@ pub fn dense_facts(layers: usize) -> FileFacts {
                 };
                 layers
             ]),
+            vocabulary_size: None,
+            hidden_size: None,
         },
     }
 }

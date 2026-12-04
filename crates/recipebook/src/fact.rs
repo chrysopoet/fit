@@ -234,6 +234,10 @@ pub enum FactName {
     SystemFirst,
     /// Whether the file states a pooling type, as an embedding model does.
     EmbeddingModel,
+    /// The number of tokens in the vocabulary.
+    VocabularySize,
+    /// The width of the hidden state, per token.
+    HiddenSize,
 }
 
 /// What the table says about one fact.
@@ -258,7 +262,7 @@ pub struct FactSpec {
 use Condition as C;
 
 /// The table of facts. Names, units, kinds and the conditions a record needs are kept here only.
-pub const FACTS: [FactSpec; 16] = [
+pub const FACTS: [FactSpec; 18] = [
     FactSpec { name: FactName::FileSizeBytes, key: "file_size_bytes", unit: "bytes", kind: ValueKind::Integer, measurable: false, needs: &[], meaning: "The size of the model file." },
     FactSpec { name: FactName::Architecture, key: "architecture", unit: "", kind: ValueKind::Text, measurable: false, needs: &[], meaning: "The architecture's name, as the file gives it." },
     FactSpec { name: FactName::MixtureOfExperts, key: "mixture_of_experts", unit: "", kind: ValueKind::Flag, measurable: false, needs: &[], meaning: "Whether the model is a mixture of experts." },
@@ -275,6 +279,8 @@ pub const FACTS: [FactSpec; 16] = [
     FactSpec { name: FactName::RolesAlternate, key: "roles_alternate", unit: "", kind: ValueKind::Flag, measurable: false, needs: &[], meaning: "True when the chat template refuses a prompt whose user and assistant turns do not alternate. Absent when the file has no template." },
     FactSpec { name: FactName::SystemFirst, key: "system_first", unit: "", kind: ValueKind::Flag, measurable: false, needs: &[], meaning: "True when the chat template refuses a system message that is not the first message. Absent when the file has no template." },
     FactSpec { name: FactName::EmbeddingModel, key: "embedding_model", unit: "", kind: ValueKind::Flag, measurable: false, needs: &[], meaning: "True when the file states a pooling type, as an embedding model does. Absent when the format does not say." },
+    FactSpec { name: FactName::VocabularySize, key: "vocabulary_size", unit: "tokens", kind: ValueKind::Integer, measurable: false, needs: &[], meaning: "The number of tokens in the vocabulary, as the file states it. Absent when it does not." },
+    FactSpec { name: FactName::HiddenSize, key: "hidden_size", unit: "values", kind: ValueKind::Integer, measurable: false, needs: &[], meaning: "The width of the hidden state, per token, as the file states it. Absent when it does not." },
 ];
 
 impl FactName {

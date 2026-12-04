@@ -13,6 +13,10 @@ use recipebook::{CacheType, LayerKind, ModelStructure};
 
 use crate::header::{Entries, Kept, TEMPLATE_KEY};
 
+/// The vocabulary: an array of the tokens, whose length is the vocabulary's size (ADR 0006). Only its
+/// length is kept.
+const TOKENS_KEY: &str = "tokenizer.ggml.tokens";
+
 /// The largest layer count, and the largest size of one dimension, that are accepted.
 const MAX_LAYERS: u64 = 1 << 14;
 const MAX_DIMENSION: u64 = 1 << 24;
@@ -44,7 +48,11 @@ const SUFFIXES: [&str; 21] = [
 
 /// Whether the reader keeps an entry of this key.
 pub fn wanted(key: &str) -> bool {
-    if key == "general.architecture" || key == "general.license" || key == TEMPLATE_KEY {
+    if key == "general.architecture"
+        || key == "general.license"
+        || key == TEMPLATE_KEY
+        || key == TOKENS_KEY
+    {
         return true;
     }
     key.split_once('.')
@@ -113,6 +121,7 @@ pub fn structure(entries: &Entries) -> Result<ModelStructure, StructureError> {
 
     let expert_count = uint("expert_count").unwrap_or(0);
     let embedding = Some(uint("pooling_type").is_some());
+    let hidden_size = uint("embedding_length").filter(|n| *n > 0);
     Ok(ModelStructure {
         architecture,
         trained_context,
@@ -125,6 +134,11 @@ pub fn structure(entries: &Entries) -> Result<ModelStructure, StructureError> {
         embedding,
         cache_types: CacheType::ALL.to_vec(),
         layers,
+        vocabulary_size: match entries.get(TOKENS_KEY) {
+            Some(Kept::Other(n)) if *n > 0 => Some(*n),
+            _ => None,
+        },
+        hidden_size,
     })
 }
 

@@ -238,6 +238,8 @@ pub fn file_to_json(file: &FileFacts) -> Json {
         "license": s.license,
         "cache_types": s.cache_types.iter().map(|c| c.name()).collect::<Vec<_>>(),
         "layers": s.layers.as_ref().map(|l| l.iter().map(layer_to_json).collect::<Vec<_>>()),
+        "vocabulary_size": s.vocabulary_size,
+        "hidden_size": s.hidden_size,
     })
 }
 
@@ -294,6 +296,9 @@ pub fn file_from_json(json: &Json) -> Result<FileFacts> {
                 })
                 .collect::<Result<Vec<_>>>()?,
             layers,
+            // Absent in profiles kept before ADR 0006; those lack the facts until read again.
+            vocabulary_size: o.get("vocabulary_size").and_then(Json::as_u64),
+            hidden_size: o.get("hidden_size").and_then(Json::as_u64),
         },
     })
 }

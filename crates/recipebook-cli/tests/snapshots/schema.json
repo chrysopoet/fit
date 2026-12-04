@@ -279,6 +279,22 @@
           "x-needs": [],
           "x-recordable": false,
           "x-unit": ""
+        },
+        {
+          "const": "vocabulary_size",
+          "description": "The number of tokens in the vocabulary, as the file states it. Absent when it does not.",
+          "x-kind": "integer",
+          "x-needs": [],
+          "x-recordable": false,
+          "x-unit": "tokens"
+        },
+        {
+          "const": "hidden_size",
+          "description": "The width of the hidden state, per token, as the file states it. Absent when it does not.",
+          "x-kind": "integer",
+          "x-needs": [],
+          "x-recordable": false,
+          "x-unit": "values"
         }
       ]
     },

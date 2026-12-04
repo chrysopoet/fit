@@ -182,6 +182,12 @@ fn file_facts(file: &FileFacts, cache: CacheType) -> Vec<Fact> {
     if let Some(bytes) = s.recurrent_state_bytes() {
         facts.push(plain(FactName::RecurrentStateBytes, Value::Integer(bytes)));
     }
+    if let Some(n) = s.vocabulary_size {
+        facts.push(plain(FactName::VocabularySize, Value::Integer(n)));
+    }
+    if let Some(n) = s.hidden_size {
+        facts.push(plain(FactName::HiddenSize, Value::Integer(n)));
+    }
     if let Some(chat) = s.chat {
         facts.push(plain(
             FactName::ThinkingSwitch,

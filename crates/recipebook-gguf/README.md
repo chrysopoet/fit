@@ -12,7 +12,7 @@ The adapter of `ModelFile` for GGUF files. It holds no decision: what a structur
 
 ## What it reads
 
-Only the keys it needs, after the architecture's name: the layer count, the trained context, the number of experts, the heads, key and value lengths, the recurrent keys and the pooling type. Also `tokenizer.chat_template`, when it is a string of at most 1 MiB: the core says what it says. A longer one is skipped, and gives no template facts. A template that is not UTF-8 is still searched. Every other value, including a tokenizer with hundreds of thousands of strings, is skipped without being held.
+Only the keys it needs, after the architecture's name: the layer count, the trained context, the number of experts, the heads, key and value lengths, the recurrent keys and the pooling type. Also `tokenizer.chat_template`, when it is a string of at most 1 MiB: the core says what it says. A longer one is skipped, and gives no template facts. A template that is not UTF-8 is still searched. The vocabulary's size is the length of `tokenizer.ggml.tokens`, whose strings are skipped without being held, and the hidden size is `embedding_length` ([ADR 0006](../../docs/adr/0006-vocabulary-and-width-facts.md)). Every other value is skipped without being held.
 
 Two shapes are understood, and checked against llama.cpp's own logs:
 
