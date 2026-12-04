@@ -1115,6 +1115,7 @@ dependencies = [
  "recipebook-fs",
  "recipebook-gguf",
  "recipebook-mlx",
+ "recipebook-profile",
  "serde_json",
  "tempfile",
 ]
@@ -1127,6 +1128,7 @@ dependencies = [
  "recipebook-fs",
  "recipebook-gguf",
  "recipebook-mlx",
+ "recipebook-profile",
  "tempfile",
 ]
 
@@ -1159,6 +1161,15 @@ dependencies = [
  "serde_json",
  "sha2",
  "tempfile",
+]
+
+[[package]]
+name = "recipebook-profile"
+version = "0.1.0"
+dependencies = [
+ "recipebook",
+ "recipebook-testkit",
+ "serde_json",
 ]
 
 [[package]]

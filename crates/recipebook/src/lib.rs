@@ -11,6 +11,7 @@ mod chat;
 mod error;
 mod fact;
 mod formats;
+mod import;
 mod model;
 mod port;
 
@@ -22,5 +23,6 @@ pub use fact::{
     ValueKind, FACTS, MAX_NUMBER, MAX_TEXT_LEN,
 };
 pub use formats::Formats;
+pub use import::{Imported, ProfileFact, ProfileImport, MAX_IMPORT_FACTS};
 pub use model::{CacheType, FileFacts, LayerKind, ModelId, ModelStructure, PrefixReuse};
 pub use port::{FileStamp, ModelDoc, ModelFile, ProfileStore};

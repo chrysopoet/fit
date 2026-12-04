@@ -415,6 +415,16 @@ fn the_start_here_text_names_only_commands_that_run() {
         record_json(&id, "generation_tokens_per_second", json!(40.5), "m5", 1),
     )
     .unwrap();
+    fs::write(
+        env.path("profile.json"),
+        profile_json(
+            &id,
+            "someone",
+            1,
+            json!([{"fact": "trained_context", "value": 4096}]),
+        ),
+    )
+    .unwrap();
     let help = text(&env.run(&["--help"]).stdout);
     let start = help
         .split("Start here:")
@@ -706,4 +716,236 @@ fn show_prints_the_chat_template_facts_and_the_pooling_of_a_file() {
         has("embedding_model"),
         "a GGUF file always says whether it pools"
     );
+}
+
+fn profile_json(model: &str, source: &str, at: u64, facts: Value) -> String {
+    json!({"version": 1, "model": model, "source": source, "issued_at_ms": at, "facts": facts})
+        .to_string()
+}
+
+fn fact_of(v: &Value, name: &str) -> Option<Value> {
+    v["facts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["fact"] == name)
+        .cloned()
+}
+
+#[test]
+fn an_imported_profile_is_shown_with_its_source_and_a_new_one_from_the_source_replaces_it() {
+    let env = Env::new();
+    let id = model_id(&env);
+    let first = profile_json(
+        &id,
+        "publisher",
+        10,
+        json!([{"fact": "trained_context", "value": 8192}]),
+    );
+    let o = env.run_with_input(&["import", "--json"], &first);
+    assert_eq!(o.status.code(), Some(0), "{}", text(&o.stderr));
+    let done = json(&o.stdout);
+    assert_valid("outputs", "import", &done);
+    assert_eq!(
+        (
+            done["kept"].clone(),
+            done["replaced"].clone(),
+            done["source"].clone()
+        ),
+        (json!(1), json!(0), json!("publisher"))
+    );
+
+    let shown = json(&env.run(&["show", "--id", &id, "--json"]).stdout);
+    assert_valid("outputs", "show", &shown);
+    let ctx = fact_of(&shown, "trained_context").unwrap();
+    assert_eq!(
+        (
+            ctx["value"].clone(),
+            ctx["layer"].clone(),
+            ctx["source"].clone()
+        ),
+        (json!(8192), json!("recommended"), json!("publisher"))
+    );
+    assert_eq!(
+        fact_of(&shown, "file_size_bytes").unwrap()["source"],
+        Value::Null,
+        "the file layer has no source"
+    );
+    assert!(text(&env.run(&["show", "--id", &id]).stdout)
+        .contains("trained_context = 8192 tokens (recommended: publisher)"));
+
+    let second = profile_json(
+        &id,
+        "publisher",
+        20,
+        json!([{"fact": "trained_context", "value": 16384}]),
+    );
+    let done = json(&env.run_with_input(&["import", "--json"], &second).stdout);
+    assert_eq!(done["replaced"], 1);
+    let none = profile_json(&id, "publisher", 30, json!([]));
+    let o = env.run_with_input(&["import"], &none);
+    assert_eq!(
+        text(&o.stdout),
+        format!("imported 0 facts from publisher for {id} (1 replaced)\n")
+    );
+    let back = json(&env.run(&["show", "--id", &id, "--json"]).stdout);
+    assert_eq!(
+        fact_of(&back, "trained_context").unwrap()["layer"],
+        "file",
+        "taken back"
+    );
+}
+
+#[test]
+fn import_reads_a_file_and_stamps_the_time_when_none_is_given() {
+    let env = Env::new();
+    let id = model_id(&env);
+    let doc = json!({"version": 1, "model": id, "source": "me", "facts": [{"fact": "thinking_switch", "value": true}]});
+    fs::write(env.path("profile.json"), doc.to_string()).unwrap();
+    let o = env.run(&["import", "--input", "profile.json", "--json"]);
+    assert_eq!(o.status.code(), Some(0), "{}", text(&o.stderr));
+    let shown = json(&env.run(&["show", "--id", &id, "--json"]).stdout);
+    let f = fact_of(&shown, "thinking_switch").unwrap();
+    assert!(
+        f["measured_at_ms"].as_u64().unwrap() > 1_700_000_000_000,
+        "the time of the command"
+    );
+}
+
+#[test]
+fn a_refused_profile_has_a_code_and_changes_nothing() {
+    let env = Env::new();
+    let id = model_id(&env);
+    let good = profile_json(
+        &id,
+        "s",
+        1,
+        json!([{"fact": "trained_context", "value": 1}]),
+    );
+    env.run_with_input(&["import"], &good);
+    let before = env.run(&["show", "--id", &id, "--json"]).stdout;
+    let cases = [
+        (
+            profile_json(
+                &id,
+                "s",
+                2,
+                json!([{"fact": "trained_context", "value": 2}, {"fact": "generation_tokens_per_second", "value": 1.0}]),
+            ),
+            "missing_condition",
+        ),
+        (
+            profile_json(
+                &id,
+                "s",
+                2,
+                json!([{"fact": "trained_context", "value": "x"}]),
+            ),
+            "invalid_input",
+        ),
+        (profile_json(&id, "", 2, json!([])), "invalid_input"),
+        ("not json".to_string(), "invalid_input"),
+    ];
+    for (doc, code) in cases {
+        let o = env.run_with_input(&["import", "--json"], &doc);
+        assert_eq!(
+            (o.status.code(), json(&o.stderr)["error"]["code"].clone()),
+            (Some(2), json!(code)),
+            "{doc}"
+        );
+        assert_eq!(
+            env.run(&["show", "--id", &id, "--json"]).stdout,
+            before,
+            "nothing changed"
+        );
+    }
+    let o = env.run(&["import", "--input", "nothing.json", "--json"]);
+    assert_eq!(
+        (o.status.code(), json(&o.stderr)["error"]["code"].clone()),
+        (Some(1), json!("unreadable_file"))
+    );
+    let big = format!(
+        "{{\"version\":1,\"model\":\"{id}\",\"source\":\"{}\",\"facts\":[]}}",
+        "x".repeat(1 << 20)
+    );
+    let o = env.run_with_input(&["import", "--json"], &big);
+    assert_eq!(
+        (o.status.code(), json(&o.stderr)["error"]["code"].clone()),
+        (Some(2), json!("invalid_input"))
+    );
+}
+
+#[test]
+fn the_import_schema_and_the_parser_accept_and_refuse_the_same_documents() {
+    let env = Env::new();
+    let id = model_id(&env);
+    let good = serde_json::from_str::<Value>(&profile_json(
+        &id,
+        "publisher",
+        5,
+        json!([{"fact": "trained_context", "value": 8192, "conditions": {"machine": "m5"}}, {"fact": "thinking_switch", "value": false}]),
+    ))
+    .unwrap();
+    let with = |k: &str, v: Value| {
+        let mut x = good.clone();
+        x[k] = v;
+        x
+    };
+    let without = |k: &str| {
+        let mut x = good.clone();
+        x.as_object_mut().unwrap().remove(k);
+        x
+    };
+    let fact = |i: usize, k: &str, v: Value| {
+        let mut x = good.clone();
+        x["facts"][i][k] = v;
+        x
+    };
+    let inputs = [
+        good.clone(),
+        without("issued_at_ms"),
+        with("facts", json!([])),
+        with("version", json!(2)),
+        without("version"),
+        without("model"),
+        with("model", json!("abc")),
+        without("source"),
+        with("source", json!("")),
+        with("extra", json!(1)),
+        without("facts"),
+        fact(0, "fact", json!("nope")),
+        fact(0, "extra", json!(1)),
+        fact(0, "value", json!("x")),
+        fact(0, "value", json!(-1)),
+        fact(1, "value", json!(1)),
+        fact(0, "conditions", json!({"nope": "x"})),
+        fact(0, "conditions", json!({"cache_type": "f32"})),
+        fact(0, "conditions", json!({"engine": 3})),
+        with(
+            "facts",
+            json!(vec![json!({"fact": "thinking_switch", "value": true}); 257]),
+        ),
+    ];
+    let mut root = schema();
+    root["$ref"] = json!("#/input/import");
+    let validator = jsonschema::validator_for(&root).unwrap();
+    for input in inputs {
+        // The schema does not know the rules a fact has beyond its kind, so a document it accepts may
+        // still be refused by the import; every document it refuses is refused by the command too.
+        let by_schema = validator.is_valid(&input);
+        let o = env.run_with_input(&["import", "--json"], &input.to_string());
+        let by_command = o.status.code() == Some(0);
+        if by_command {
+            assert!(
+                by_schema,
+                "the command accepts what the schema refuses: {input}"
+            );
+        }
+        if !by_schema {
+            assert!(
+                !by_command,
+                "the command accepts what the schema refuses: {input}"
+            );
+        }
+    }
 }

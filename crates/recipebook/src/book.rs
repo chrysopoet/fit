@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use crate::error::{Error, Result};
 use crate::fact::{Condition, Conditions, Fact, FactName, Layer, Record, Value, FACTS};
+use crate::import::{Imported, ProfileImport};
 use crate::model::{CacheType, FileFacts, ModelId};
 use crate::port::{ModelFile, ProfileStore};
 
@@ -114,6 +115,21 @@ impl<F: ModelFile, S: ProfileStore> Recipebook<F, S> {
         self.store.append(id, record)
     }
 
+    /// Keeps a recommended profile in the recommended layer of its model. The profile is checked
+    /// whole first, and kept by one write. The facts the same source gave before are replaced, and
+    /// those of other sources stay; the file's facts and the records are never touched. Importing
+    /// the same profile twice leaves the same store.
+    pub fn import(&self, profile: &ProfileImport) -> Result<Imported> {
+        let facts = profile.validate()?;
+        let replaced = self
+            .store
+            .replace_recommended(&profile.model, &profile.source, &facts)?;
+        Ok(Imported {
+            kept: facts.len(),
+            replaced,
+        })
+    }
+
     /// The models something is kept for.
     pub fn list(&self) -> Result<Vec<ModelId>> {
         self.store.list()
@@ -140,6 +156,7 @@ fn file_facts(file: &FileFacts, cache: CacheType) -> Vec<Fact> {
         layer: Layer::File,
         conditions: Conditions::none(),
         measured_at_ms: None,
+        source: None,
     };
     let mut facts = vec![
         plain(FactName::FileSizeBytes, Value::Integer(file.size_bytes)),

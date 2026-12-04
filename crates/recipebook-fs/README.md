@@ -25,10 +25,10 @@ Every file has `"version": 1`. An unknown version is refused with `unsupported_s
 - **A model's file facts include which cache types their figures hold for,** so a store written for one format is read back as it was.
 - **Nothing stored is trusted:** a file is read as input. A record is checked as a new one would be; a file over 64 MiB, a wrong kind or a missing field is a `store_failed`, never a guess.
 
-## Editing a recommended profile
+## Recommended facts
 
-The `recommended` list of a model's file takes facts like a record's, with `fact`, `value` and optional `conditions` and `measured_at_ms`. Its layer is always recommended.
+The `recommended` list of a model's file holds facts like a record's, with `fact`, `value` and optional `conditions`, `measured_at_ms` and `source`. Its layer is always recommended. `Recipebook::import` writes it, through `replace_recommended`, which swaps the facts of one source in one write under the lock; a person can still edit the file, and a fact with no source is never replaced by an import.
 
 ## Decided by
 
-[ADR 0001](../../docs/adr/0001-recipebook-product.md).
+[ADR 0001](../../docs/adr/0001-recipebook-product.md) and [ADR 0004](../../docs/adr/0004-importing-recommended-profiles.md).

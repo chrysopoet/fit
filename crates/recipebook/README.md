@@ -8,12 +8,13 @@ The core: the types, the rules that turn a model's structure into facts, `Recipe
 |---|---|
 | `Recipebook::lookup(model, conditions)` | The profile of a model, from its file or by its identity |
 | `Recipebook::record(id, record)` | Adds a measured value, after checking it |
+| `Recipebook::import(profile)` | Keeps a recommended profile in the recommended layer of its model: checked whole first, kept by one write, replacing the facts the same source gave before and leaving other sources, the file's facts and the records |
 | `Recipebook::list()` | The models something is kept for |
 
 | Port | Is |
 |---|---|
 | `ModelFile` | Says whether a path is in its format (`accepts`), identifies it and reads its header. One adapter per model format |
-| `ProfileStore` | Keeps what was read from files, recommended facts, records, and file identities |
+| `ProfileStore` | Keeps what was read from files, recommended facts (swapped one source at a time), records, and file identities |
 
 `Formats` holds adapters in an order and is itself a `ModelFile`: a path goes to the first adapter that accepts it, and a path none accepts is `unsupported_format`. The product that composes recipebook chooses the adapters.
 
@@ -41,4 +42,4 @@ let profile = book.lookup(&ModelRef::File("model.gguf".into()), &Conditions::non
 
 ## Decided by
 
-[ADR 0001](../../docs/adr/0001-recipebook-product.md), [ADR 0002](../../docs/adr/0002-mlx-models.md) and [ADR 0003](../../docs/adr/0003-chat-template-facts.md).
+[ADR 0001](../../docs/adr/0001-recipebook-product.md), [ADR 0002](../../docs/adr/0002-mlx-models.md), [ADR 0003](../../docs/adr/0003-chat-template-facts.md) and [ADR 0004](../../docs/adr/0004-importing-recommended-profiles.md).

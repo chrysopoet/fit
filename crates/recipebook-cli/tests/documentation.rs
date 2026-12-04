@@ -20,7 +20,11 @@ fn every_crate_has_a_readme_that_names_its_adr() {
         let dir = entry.unwrap().path();
         let readme = fs::read_to_string(dir.join("README.md"))
             .unwrap_or_else(|_| panic!("{} has no README.md", dir.display()));
-        assert!(readme.contains("ADR 0001"), "{}", dir.display());
+        assert!(
+            (1..=9).any(|n| readme.contains(&format!("ADR 000{n}"))),
+            "{} names no ADR",
+            dir.display()
+        );
     }
 }
 

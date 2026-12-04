@@ -5,6 +5,7 @@ members = [
     "crates/recipebook-gguf",
     "crates/recipebook-mlx",
     "crates/recipebook-fs",
+    "crates/recipebook-profile",
     "crates/recipebook-testkit",
     "crates/recipebook-consumer",
     "crates/recipebook-cli",

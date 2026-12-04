@@ -13,4 +13,5 @@ recipebook = { path = "../recipebook" }
 recipebook-gguf = { path = "../recipebook-gguf" }
 recipebook-mlx = { path = "../recipebook-mlx" }
 recipebook-fs = { path = "../recipebook-fs" }
+recipebook-profile = { path = "../recipebook-profile" }
 tempfile = "3"

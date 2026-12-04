@@ -135,6 +135,11 @@ impl MemoryStore {
             .recommended = facts;
     }
 
+    /// What is kept for a model, for a test that compares the store before and after.
+    pub fn read_doc_for_test(&self, id: &ModelId) -> Option<ModelDoc> {
+        self.docs.borrow().get(id).cloned()
+    }
+
     fn check(&self) -> Result<()> {
         if self.fail.get() {
             Err(Error::StoreFailed {
@@ -167,6 +172,23 @@ impl ProfileStore for MemoryStore {
             .records
             .push(record.clone());
         Ok(())
+    }
+
+    fn replace_recommended(
+        &self,
+        id: &ModelId,
+        source: &str,
+        facts: &[recipebook::Fact],
+    ) -> Result<usize> {
+        self.check()?;
+        let mut docs = self.docs.borrow_mut();
+        let doc = docs.entry(id.clone()).or_default();
+        let before = doc.recommended.len();
+        doc.recommended
+            .retain(|f| f.source.as_deref() != Some(source));
+        let replaced = before - doc.recommended.len();
+        doc.recommended.extend(facts.iter().cloned());
+        Ok(replaced)
     }
 
     fn list(&self) -> Result<Vec<ModelId>> {
@@ -301,6 +323,8 @@ pub fn store_contract<S: ProfileStore>(make: impl Fn() -> S) {
         "a model's records are its own"
     );
 
+    recommended_contract(&make);
+
     let stamp = FileStamp {
         path: "/m/a.gguf".into(),
         size_bytes: 10,
@@ -403,5 +427,96 @@ pub fn model_file_contract(files: &impl ModelFile, case: &ModelFileCase) {
         files.read(case.foreign).unwrap_err().code(),
         "unsupported_format",
         "a foreign file is refused by name"
+    );
+}
+
+/// A recommended fact for the contract: a trained context from `source`, made at `at_ms`.
+pub fn recommended(source: &str, context: u64, at_ms: u64) -> recipebook::Fact {
+    recipebook::Fact {
+        name: FactName::TrainedContext,
+        value: Value::Integer(context),
+        layer: recipebook::Layer::Recommended,
+        conditions: Conditions::none(),
+        measured_at_ms: Some(at_ms),
+        source: Some(source.to_string()),
+    }
+}
+
+/// What every [`ProfileStore`] does with recommended facts: swap those of one source in one write
+/// and leave the others, the file and the records as they are.
+fn recommended_contract<S: ProfileStore>(make: &impl Fn() -> S) {
+    let (a, b) = (id('a'), id('b'));
+    let s = make();
+    s.keep_file(&a, &dense_facts(2)).unwrap();
+    s.append(&a, &speed(40.0, "m5", "f16", 10)).unwrap();
+
+    assert_eq!(
+        s.replace_recommended(&a, "one", &[recommended("one", 8192, 1)])
+            .unwrap(),
+        0,
+        "nothing to replace the first time"
+    );
+    assert_eq!(
+        s.replace_recommended(&a, "two", &[recommended("two", 4096, 2)])
+            .unwrap(),
+        0
+    );
+    let doc = s.read(&a).unwrap().unwrap();
+    assert_eq!(
+        doc.recommended,
+        vec![recommended("one", 8192, 1), recommended("two", 4096, 2)],
+        "sources coexist, in the order imported"
+    );
+    assert_eq!(doc.file, Some(dense_facts(2)), "the file is untouched");
+    assert_eq!(
+        doc.records,
+        vec![speed(40.0, "m5", "f16", 10)],
+        "the records are untouched"
+    );
+
+    assert_eq!(
+        s.replace_recommended(&a, "one", &[recommended("one", 16_384, 3)])
+            .unwrap(),
+        1,
+        "a source's facts are replaced"
+    );
+    assert_eq!(
+        s.read(&a).unwrap().unwrap().recommended,
+        vec![recommended("two", 4096, 2), recommended("one", 16_384, 3)],
+        "the other source stays, and the new facts come last"
+    );
+    assert_eq!(
+        s.replace_recommended(&a, "one", &[]).unwrap(),
+        1,
+        "an empty list takes a source back"
+    );
+    assert_eq!(
+        s.read(&a).unwrap().unwrap().recommended,
+        vec![recommended("two", 4096, 2)]
+    );
+    assert_eq!(
+        s.replace_recommended(&a, "two", &[recommended("two", 4096, 2)])
+            .unwrap(),
+        1
+    );
+    assert_eq!(
+        s.read(&a).unwrap().unwrap().recommended,
+        vec![recommended("two", 4096, 2)],
+        "the same facts again leave the same store"
+    );
+
+    assert_eq!(
+        s.replace_recommended(&b, "one", &[recommended("one", 1, 1)])
+            .unwrap(),
+        0
+    );
+    assert_eq!(
+        s.read(&a).unwrap().unwrap().recommended.len(),
+        1,
+        "a model's recommended facts are its own"
+    );
+    assert!(
+        s.list().unwrap().contains(&b),
+        "a model with only recommended facts is listed"
     );
 }

@@ -15,6 +15,7 @@ clap.workspace = true
 serde_json.workspace = true
 recipebook = { path = "../recipebook" }
 recipebook-gguf = { path = "../recipebook-gguf" }
+recipebook-profile = { path = "../recipebook-profile" }
 recipebook-mlx = { path = "../recipebook-mlx" }
 recipebook-fs = { path = "../recipebook-fs" }
 

@@ -54,6 +54,23 @@ pub fn document() -> Json {
         "title": "recipebook JSON interface",
         "description": "The input of `recipebook record` and every --json output. Fact names are in $defs.fact_name, with their unit, kind, whether a measurement can record them and the conditions a record needs (x-needs).",
         "input": {
+            "import": {
+                "type": "object", "required": ["version", "model", "source", "facts"], "additionalProperties": false,
+                "description": "A recommended profile for one model. A new one from a source replaces that source's earlier one; an empty facts list takes it back. At most 1 MiB, nested at most 4 deep.",
+                "properties": {
+                    "version": { "const": recipebook_profile::VERSION },
+                    "model": { "$ref": "#/$defs/model_id" },
+                    "source": { "type": "string", "minLength": 1, "maxLength": recipebook::MAX_TEXT_LEN, "description": "Who made it. A new profile from the same source replaces the earlier one." },
+                    "issued_at_ms": { "type": "integer", "minimum": 0, "description": "Milliseconds since the Unix epoch. When absent, the time of the command." },
+                    "facts": { "type": "array", "maxItems": recipebook::MAX_IMPORT_FACTS, "items": {
+                        "type": "object", "required": ["fact", "value"], "additionalProperties": false,
+                        "properties": {
+                            "fact": { "$ref": "#/$defs/fact_name" },
+                            "value": { "$ref": "#/$defs/value" },
+                            "conditions": { "$ref": "#/$defs/conditions" },
+                        } } },
+                },
+            },
             "record": {
                 "type": "object", "required": ["model", "fact", "value", "conditions"], "additionalProperties": false,
                 "properties": {
@@ -71,7 +88,7 @@ pub fn document() -> Json {
             "value": { "oneOf": [ { "type": "number", "minimum": 0 }, { "type": "string" }, { "type": "boolean" } ],
                 "description": "The kind follows the fact (x-kind): integer and float are numbers from 0 to 2^53." },
             "conditions": { "type": "object", "additionalProperties": false, "properties": conditions },
-            "fact": { "type": "object", "required": ["fact", "value", "layer", "conditions", "measured_at_ms"], "additionalProperties": false,
+            "fact": { "type": "object", "required": ["fact", "value", "layer", "conditions", "measured_at_ms", "source"], "additionalProperties": false,
                 "properties": {
                     "fact": { "$ref": "#/$defs/fact_name" },
                     "value": { "$ref": "#/$defs/value" },
@@ -79,6 +96,7 @@ pub fn document() -> Json {
                     "layer": { "enum": ["file", "recommended", "measured"] },
                     "conditions": { "$ref": "#/$defs/conditions" },
                     "measured_at_ms": { "type": ["integer", "null"] },
+                    "source": { "type": ["string", "null"], "description": "Who made a recommended fact that was imported; null for the other layers." },
                 } },
             "error": { "type": "object", "required": ["error"], "additionalProperties": false,
                 "properties": { "error": { "type": "object", "required": ["code", "message"], "additionalProperties": false,
@@ -95,6 +113,9 @@ pub fn document() -> Json {
                     "properties": {
                         "fact": { "$ref": "#/$defs/fact_name" }, "value": { "$ref": "#/$defs/value" },
                         "conditions": { "$ref": "#/$defs/conditions" }, "measured_at_ms": { "type": "integer" } } } } },
+            "import": { "type": "object", "required": ["model", "source", "kept", "replaced"], "additionalProperties": false,
+                "properties": { "model": { "$ref": "#/$defs/model_id" }, "source": { "type": "string" },
+                    "kept": { "type": "integer", "minimum": 0 }, "replaced": { "type": "integer", "minimum": 0 } } },
             "list": { "type": "object", "required": ["models"], "additionalProperties": false,
                 "properties": { "models": { "type": "array", "items": { "$ref": "#/$defs/model_id" } } } },
             "error": { "$ref": "#/$defs/error" },

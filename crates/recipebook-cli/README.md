@@ -8,6 +8,7 @@ The `recipebook` command. It parses arguments, calls the libraries and prints th
 |---|---|
 | `recipebook show FILE` or `show --id SHA256` | The facts known about a model: a GGUF file or an MLX folder. It is read, and kept for later |
 | `recipebook record [--input FILE]` | Adds a measured value, from JSON in a file or on standard input |
+| `recipebook import [--input FILE]` | Keeps a recommended profile from JSON in a file or on standard input. A new profile from a source replaces that source's earlier one; one with no facts takes it back |
 | `recipebook list` | The models something is kept for |
 | `recipebook schema` | The JSON Schema of the input and of every `--json` output |
 
@@ -33,6 +34,15 @@ Results go to standard output, errors to standard error as `recipebook: <message
 
 `measured_at_ms` is optional; the time of the command is used when it is absent. Each fact needs certain conditions: `recipebook schema` lists them as `x-needs`.
 
+## A profile
+
+```json
+{"version": 1, "model": "<sha256 of the file>", "source": "publisher",
+ "facts": [{"fact": "effective_context", "value": 16384, "conditions": {"engine": "llama.cpp", "cache_type": "f16", "probe": "recall", "probe_version": "1", "tested_context": "32768"}}]}
+```
+
+The format is read by [`recipebook-profile`](../recipebook-profile/README.md); `recipebook schema` prints it under `input.import`. A profile with any fault is refused whole and changes nothing. recipebook does not check who made a profile: whoever hands it one does.
+
 ## Settings
 
 | Setting | Flag | Variable | Default |
@@ -41,4 +51,4 @@ Results go to standard output, errors to standard error as `recipebook: <message
 
 ## Decided by
 
-[ADR 0001](../../docs/adr/0001-recipebook-product.md) and [ADR 0002](../../docs/adr/0002-mlx-models.md).
+[ADR 0001](../../docs/adr/0001-recipebook-product.md), [ADR 0002](../../docs/adr/0002-mlx-models.md) and [ADR 0004](../../docs/adr/0004-importing-recommended-profiles.md).

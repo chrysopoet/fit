@@ -2,7 +2,7 @@
 
 No code. Its tests do what another product does with recipebook: compose the adapters it wants, find a model's facts, record a measured value and read it back, using only the library crates and never the command. A rule that only the command knows would show up here as a test that cannot be written.
 
-It has no normal dependencies, and its development dependencies are `recipebook`, `recipebook-gguf` and `recipebook-fs`.
+It has no normal dependencies, and its development dependencies are `recipebook`, `recipebook-gguf`, `recipebook-mlx`, `recipebook-fs` and `recipebook-profile`.
 
 ## Decided by
 
