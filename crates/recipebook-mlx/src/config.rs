@@ -1,8 +1,10 @@
 //! The mapping from an MLX model's `config.json` to a model's structure. It is the one place that
-//! knows the key names. Only the dense shape is understood, and checked against what `mlx-lm`
-//! holds for a real model: every layer has a cache of keys and values in the model's 16-bit type.
-//! An architecture with a sliding window, a layer list, a linear-attention or state-space key, or a
-//! compressed cache is not understood: its layers are absent, so the facts that need them are too.
+//! knows the key names. A model that also reads images is read from its `text_config`. Two shapes
+//! are understood, each checked against what `mlx-lm` holds for a real model: the dense shape, in
+//! which every layer has a cache of keys and values in the model's 16-bit type (ADR 0002), and the
+//! hybrid shape of gated delta networks between attention layers (ADR 0005). Any other sliding
+//! window, layer list, linear-attention or state-space key, or compressed cache is not understood:
+//! its layers are absent, so the facts that need them are too.
 
 use recipebook::{CacheType, LayerKind, ModelStructure};
 use serde_json::{Map, Value};
@@ -63,16 +65,22 @@ pub fn structure(bytes: &[u8]) -> Result<ModelStructure, ConfigError> {
             "config.json is nested deeper than {MAX_DEPTH}"
         )));
     }
-    let config = json
+    let top = json
         .as_object()
         .ok_or_else(|| ConfigError::Malformed("config.json is not an object".into()))?;
-    let uint = |key: &str| config.get(key).and_then(Value::as_u64);
     let missing = |key: &str| ConfigError::Malformed(format!("config.json has no usable {key}"));
-
-    let architecture = match config.get("model_type") {
+    let architecture = match top.get("model_type") {
         Some(Value::String(t)) if !t.is_empty() => t.clone(),
         _ => return Err(missing("model_type")),
     };
+    // A model that also reads images keeps its language model's settings under `text_config`;
+    // the cache and the context are that model's.
+    let config = match top.get("text_config") {
+        None | Some(Value::Null) => top,
+        Some(Value::Object(text)) => text,
+        Some(_) => return Err(missing("text_config")),
+    };
+    let uint = |key: &str| config.get(key).and_then(Value::as_u64);
     let block_count = uint("num_hidden_layers")
         .filter(|n| (1..=MAX_LAYERS).contains(n))
         .ok_or_else(|| missing("num_hidden_layers"))?;
@@ -85,7 +93,9 @@ pub fn structure(bytes: &[u8]) -> Result<ModelStructure, ConfigError> {
         .max()
         .unwrap_or(0);
 
-    let layers = if not_understood(config) {
+    let layers = if config.contains_key("linear_conv_kernel_dim") {
+        hybrid_layers(config, block_count)
+    } else if not_understood(config) {
         None
     } else {
         dense_layers(config, block_count)
@@ -116,6 +126,11 @@ fn dimension(config: &Map<String, Value>, key: &str) -> Result<Option<u64>, ()> 
 }
 
 fn dense_layers(config: &Map<String, Value>, block_count: u64) -> Option<Vec<LayerKind>> {
+    Some(vec![attention(config)?; block_count as usize])
+}
+
+/// The attention layer of a config: its cache heads and their size.
+fn attention(config: &Map<String, Value>) -> Option<LayerKind> {
     let heads = dimension(config, "num_attention_heads").ok()?;
     let kv_heads = dimension(config, "num_key_value_heads").ok()?.or(heads)?;
     let head_dim = match dimension(config, "head_dim").ok()? {
@@ -125,13 +140,69 @@ fn dense_layers(config: &Map<String, Value>, block_count: u64) -> Option<Vec<Lay
             .checked_div(heads?)
             .filter(|n| *n > 0)?,
     };
-    Some(vec![
-        LayerKind::Attention {
-            kv_heads,
-            key_length: head_dim,
-            value_length: head_dim,
-            window: None
-        };
-        block_count as usize
-    ])
+    Some(LayerKind::Attention {
+        kv_heads,
+        key_length: head_dim,
+        value_length: head_dim,
+        window: None,
+    })
+}
+
+/// The layers of a hybrid model whose recurrent layers are gated delta networks, as `mlx-lm`
+/// keeps them (ADR 0005): a convolution state of `(kernel - 1) × (2 × key heads × key size +
+/// value heads × value size)` values in the model's 16-bit type, and a recurrent state of `value
+/// heads × value size × key size` 32-bit floats. Which layers attend is given by `layer_types`,
+/// or else by `full_attention_interval`. A sliding window, or a key that is missing or unusable,
+/// gives no layers.
+fn hybrid_layers(config: &Map<String, Value>, block_count: u64) -> Option<Vec<LayerKind>> {
+    let sliding = config.get("sliding_window").is_some_and(|v| !v.is_null())
+        && config.get("use_sliding_window") != Some(&Value::Bool(false));
+    if sliding {
+        return None;
+    }
+    let need = |key: &str| dimension(config, key).ok().flatten();
+    let kernel = need("linear_conv_kernel_dim")?;
+    let (key_heads, key_size) = (need("linear_num_key_heads")?, need("linear_key_head_dim")?);
+    let (value_heads, value_size) = (
+        need("linear_num_value_heads")?,
+        need("linear_value_head_dim")?,
+    );
+    let keys = key_heads.checked_mul(key_size)?;
+    let values = value_heads.checked_mul(value_size)?;
+    let recurrent = LayerKind::Recurrent {
+        conv_values: (kernel - 1).checked_mul(keys.checked_mul(2)?.checked_add(values)?)?,
+        conv_value_bytes: 2,
+        state_values: values.checked_mul(key_size)?,
+    };
+    let attention = attention(config)?;
+    let attends: Vec<bool> = match config.get("layer_types") {
+        Some(Value::Array(kinds)) => kinds
+            .iter()
+            .map(|k| match k.as_str() {
+                Some("full_attention") => Some(true),
+                Some("linear_attention") => Some(false),
+                _ => None,
+            })
+            .collect::<Option<_>>()?,
+        Some(_) => return None,
+        None => {
+            let interval = need("full_attention_interval")?;
+            (0..block_count).map(|i| (i + 1) % interval == 0).collect()
+        }
+    };
+    if attends.len() as u64 != block_count {
+        return None;
+    }
+    Some(
+        attends
+            .into_iter()
+            .map(|a| {
+                if a {
+                    attention.clone()
+                } else {
+                    recurrent.clone()
+                }
+            })
+            .collect(),
+    )
 }

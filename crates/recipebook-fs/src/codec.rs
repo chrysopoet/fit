@@ -184,8 +184,11 @@ fn layer_to_json(layer: &LayerKind) -> Json {
         }
         LayerKind::Recurrent {
             conv_values,
+            conv_value_bytes,
             state_values,
-        } => json!({"kind": "recurrent", "conv_values": conv_values, "state_values": state_values}),
+        } => {
+            json!({"kind": "recurrent", "conv_values": conv_values, "conv_value_bytes": conv_value_bytes, "state_values": state_values})
+        }
         LayerKind::Stateless => json!({"kind": "stateless"}),
     }
 }
@@ -207,6 +210,12 @@ fn layer_from_json(json: &Json) -> Result<LayerKind> {
         }),
         Some("recurrent") => Ok(LayerKind::Recurrent {
             conv_values: uint(&o, "conv_values")?,
+            // A store written before ADR 0005 has no such field; only GGUF files had recurrent
+            // layers then, and their convolution state is 32-bit.
+            conv_value_bytes: match o.get("conv_value_bytes") {
+                None => 4,
+                Some(_) => uint(&o, "conv_value_bytes")?,
+            },
             state_values: uint(&o, "state_values")?,
         }),
         Some("stateless") => Ok(LayerKind::Stateless),
@@ -287,4 +296,34 @@ pub fn file_from_json(json: &Json) -> Result<FileFacts> {
             layers,
         },
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_recurrent_layer_keeps_the_bytes_of_its_convolution_values() {
+        let layer = LayerKind::Recurrent {
+            conv_values: 30_720,
+            conv_value_bytes: 2,
+            state_values: 786_432,
+        };
+        assert_eq!(layer_from_json(&layer_to_json(&layer)).unwrap(), layer);
+    }
+
+    #[test]
+    fn a_recurrent_layer_stored_before_adr_0005_is_32_bit() {
+        let old = json!({"kind": "recurrent", "conv_values": 3, "state_values": 5});
+        assert_eq!(
+            layer_from_json(&old).unwrap(),
+            LayerKind::Recurrent {
+                conv_values: 3,
+                conv_value_bytes: 4,
+                state_values: 5
+            }
+        );
+        let bad = json!({"kind": "recurrent", "conv_values": 3, "conv_value_bytes": "two", "state_values": 5});
+        assert!(layer_from_json(&bad).is_err());
+    }
 }

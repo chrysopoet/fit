@@ -298,6 +298,7 @@ fn a_recurrent_layer_gives_the_state_and_hybrid_reuse() {
         .unwrap()
         .push(LayerKind::Recurrent {
             conv_values: 3,
+            conv_value_bytes: 4,
             state_values: 5,
         });
     files.put("/m/a.gguf", &id('a'), f);

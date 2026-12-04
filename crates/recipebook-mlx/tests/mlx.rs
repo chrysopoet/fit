@@ -512,3 +512,133 @@ fn a_changed_template_changes_the_stamp_and_not_the_identity() {
     assert_ne!(MlxFiles.stamp(dir.path()).unwrap(), stamp);
     assert_eq!(MlxFiles.identify(dir.path()).unwrap(), id);
 }
+
+/// The `config.json` of a model that also reads images, shaped as Devstral Small 2's MLX
+/// conversion: the language model's settings are under `text_config`.
+fn multimodal_config() -> Value {
+    json!({
+        "architectures": ["Mistral3ForConditionalGeneration"], "model_type": "mistral3",
+        "quantization": {"group_size": 64, "bits": 4}, "vision_config": {"num_hidden_layers": 24},
+        "text_config": {
+            "head_dim": 128, "hidden_size": 5120, "max_position_embeddings": 393216, "model_type": "ministral3",
+            "num_attention_heads": 32, "num_hidden_layers": 40, "num_key_value_heads": 8, "sliding_window": null
+        }
+    })
+}
+
+#[test]
+fn a_model_that_reads_images_is_read_from_its_text_config() {
+    let facts = read(&multimodal_config()).unwrap();
+    let s = &facts.structure;
+    assert_eq!(
+        s.architecture, "mistral3",
+        "the architecture is the folder's own"
+    );
+    assert_eq!(s.trained_context, 393_216);
+    let layers = s.layers.as_ref().expect("a dense text model has layers");
+    assert_eq!(
+        layers.len(),
+        40,
+        "the text model's layers, not the vision model's"
+    );
+    assert!(layers.iter().all(|l| *l
+        == LayerKind::Attention {
+            kv_heads: 8,
+            key_length: 128,
+            value_length: 128,
+            window: None
+        }));
+}
+
+#[test]
+fn a_text_config_that_is_not_an_object_or_lacks_a_key_is_an_unsupported_format() {
+    let mut c = multimodal_config();
+    c["text_config"] = json!("text");
+    assert_eq!(read(&c).unwrap_err().code(), "unsupported_format");
+    let mut c = multimodal_config();
+    c["text_config"]
+        .as_object_mut()
+        .unwrap()
+        .remove("num_hidden_layers");
+    assert_eq!(read(&c).unwrap_err().code(), "unsupported_format");
+}
+
+#[test]
+fn a_text_model_that_is_not_dense_has_no_layers() {
+    let mut c = multimodal_config();
+    c["text_config"]["sliding_window"] = json!(4096);
+    assert_eq!(read(&c).unwrap().structure.layers, None);
+}
+
+/// The language model of `mlx-community/Qwen3.8-27B-4bit`'s `config.json`: 64 layers, every
+/// fourth of them attention, the rest gated delta networks.
+fn hybrid_config() -> Value {
+    json!({
+        "model_type": "qwen3_5",
+        "text_config": {
+            "model_type": "qwen3_5_text", "num_hidden_layers": 64, "max_position_embeddings": 262144,
+            "num_attention_heads": 24, "num_key_value_heads": 4, "head_dim": 256, "hidden_size": 5120,
+            "full_attention_interval": 4, "linear_conv_kernel_dim": 4, "linear_key_head_dim": 128,
+            "linear_num_key_heads": 16, "linear_num_value_heads": 48, "linear_value_head_dim": 128
+        }
+    })
+}
+
+#[test]
+fn a_hybrid_model_has_the_cache_and_recurrent_state_mlx_holds_for_it() {
+    let s = read(&hybrid_config()).unwrap().structure;
+    // What mlx-lm 0.32.2 held for this model after 4,096 tokens: 65,536 bytes a token in the 16
+    // attention layers, and per sequence 48 × (61,440 + 3,145,728) bytes in the recurrent ones.
+    assert_eq!(s.cache_bytes_per_token(CacheType::F16), Some(65_536));
+    assert_eq!(s.recurrent_state_bytes(), Some(153_944_064));
+    assert_eq!(
+        s.prefix_reuse(),
+        Some(recipebook::PrefixReuse::HybridWithCheckpoints)
+    );
+    let layers = s.layers.unwrap();
+    assert_eq!(layers.len(), 64);
+    assert!(matches!(layers[3], LayerKind::Attention { .. }));
+    assert!(matches!(
+        layers[0],
+        LayerKind::Recurrent {
+            conv_values: 30_720,
+            conv_value_bytes: 2,
+            state_values: 786_432
+        }
+    ));
+}
+
+#[test]
+fn a_list_of_layer_types_says_which_layers_attend() {
+    let mut c = hybrid_config();
+    let kinds: Vec<&str> = (0..64)
+        .map(|i| {
+            if i % 2 == 0 {
+                "full_attention"
+            } else {
+                "linear_attention"
+            }
+        })
+        .collect();
+    c["text_config"]["layer_types"] = json!(kinds);
+    let layers = read(&c).unwrap().structure.layers.unwrap();
+    assert!(matches!(layers[0], LayerKind::Attention { .. }));
+    assert!(matches!(layers[1], LayerKind::Recurrent { .. }));
+}
+
+#[test]
+fn a_hybrid_config_that_cannot_be_read_whole_has_no_layers() {
+    let cases: [(&str, Value); 6] = [
+        ("linear_num_value_heads", Value::Null),
+        ("linear_key_head_dim", json!(0)),
+        ("full_attention_interval", Value::Null),
+        ("layer_types", json!(["full_attention"])),
+        ("layer_types", json!(vec!["mamba"; 64])),
+        ("sliding_window", json!(4096)),
+    ];
+    for (key, value) in cases {
+        let mut c = hybrid_config();
+        c["text_config"][key] = value.clone();
+        assert_eq!(read(&c).unwrap().structure.layers, None, "{key} = {value}");
+    }
+}
