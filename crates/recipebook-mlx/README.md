@@ -15,13 +15,15 @@ A folder with a `config.json` and at least one `*.safetensors` file. Links are f
 
 ## What it reads
 
-`model_type`, `num_hidden_layers` and `max_position_embeddings` are needed. The cache is dense: every layer keeps keys and values, from `num_key_value_heads` (else `num_attention_heads`) and `head_dim` (else `hidden_size` over `num_attention_heads`). An experts key above zero (`num_experts`, `num_local_experts`, `n_routed_experts`) makes a mixture of experts. A config names no licence.
+`model_type`, `num_hidden_layers` and `max_position_embeddings` are needed. A model that also reads images keeps its language model's settings under `text_config`; they are read from there, and `model_type` is the folder's own. The cache is dense: every layer keeps keys and values, from `num_key_value_heads` (else `num_attention_heads`) and `head_dim` (else `hidden_size` over `num_attention_heads`). An experts key above zero (`num_experts`, `num_local_experts`, `n_routed_experts`) makes a mixture of experts. A config names no licence.
 
 The chat template is `chat_template.jinja` when the folder has one, else `chat_template` in `tokenizer_config.json` (a string, or a list of named templates searched as one text; a template named `tool_use` says the model handles tools). The core says what it says. A missing file, a file over the limit (1 MiB for the template, 16 MiB for the config) or one that is not JSON gives no template facts and is not an error. The folder does not say whether it is an embedding model.
 
 The cache figure holds for `f16` only, MLX's default cache in the model's 16-bit type: for another cache type the cache fact is absent. It equals what `mlx-lm` holds for the keys and values of a real model.
 
-A sliding window, a layer list, a compressed cache, or a linear-attention or state-space key means the cache is not the plain one: the layers are absent, and so are the facts that need them.
+**A hybrid model** of gated delta networks between attention layers (a config with `linear_conv_kernel_dim`, `linear_num_key_heads`, `linear_key_head_dim`, `linear_num_value_heads` and `linear_value_head_dim`) has its attention layers from `layer_types`, or else every `full_attention_interval`-th layer. Each other layer keeps a convolution state of `(kernel − 1) × (2 × key heads × key size + value heads × value size)` values in the model's 16-bit type, and a recurrent state of `value heads × value size × key size` 32-bit floats, as `mlx-lm` keeps them ([ADR 0005](../../docs/adr/0005-hybrid-mlx-models.md)). A key that is missing or unusable gives no layers.
+
+Any other sliding window, layer list, compressed cache, or linear-attention or state-space key means the cache is not the plain one: the layers are absent, and so are the facts that need them.
 
 ## What it refuses
 
@@ -47,4 +49,4 @@ RECIPEBOOK_MLX_MODEL=/path/to/folder RECIPEBOOK_MLX_PYTHON=/path/to/python \
 
 ## Decided by
 
-[ADR 0001](../../docs/adr/0001-recipebook-product.md), [ADR 0002](../../docs/adr/0002-mlx-models.md) and [ADR 0003](../../docs/adr/0003-chat-template-facts.md).
+[ADR 0001](../../docs/adr/0001-recipebook-product.md), [ADR 0002](../../docs/adr/0002-mlx-models.md), [ADR 0003](../../docs/adr/0003-chat-template-facts.md) and [ADR 0005](../../docs/adr/0005-hybrid-mlx-models.md).

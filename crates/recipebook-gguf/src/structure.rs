@@ -222,6 +222,8 @@ fn hybrid_layers(arch: &str, entries: &Entries, block_count: u64) -> Option<Vec<
                 } else {
                     LayerKind::Recurrent {
                         conv_values,
+                        // llama.cpp keeps the convolution state as 32-bit floats.
+                        conv_value_bytes: 4,
                         state_values,
                     }
                 }

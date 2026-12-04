@@ -98,10 +98,14 @@ pub enum LayerKind {
         /// The window of a sliding-window layer, which keeps less than the whole context.
         window: Option<u64>,
     },
-    /// A recurrent layer with a state of fixed size, kept as 32-bit floats.
+    /// A recurrent layer with a state of fixed size: a convolution state, and a recurrent state
+    /// kept as 32-bit floats.
     Recurrent {
         /// Values in the convolution state.
         conv_values: u64,
+        /// Bytes of one value of the convolution state: 4 for 32-bit floats, as llama.cpp keeps it;
+        /// 2 for a 16-bit type, as MLX keeps it in the model's type.
+        conv_value_bytes: u64,
         /// Values in the recurrent state.
         state_values: u64,
     },
@@ -210,14 +214,15 @@ impl ModelStructure {
         for layer in self.layers.as_ref()? {
             if let LayerKind::Recurrent {
                 conv_values,
+                conv_value_bytes,
                 state_values,
             } = layer
             {
                 any = true;
                 total = total.checked_add(
                     conv_values
-                        .checked_add(*state_values)?
-                        .checked_mul(F32_BYTES)?,
+                        .checked_mul(*conv_value_bytes)?
+                        .checked_add(state_values.checked_mul(F32_BYTES)?)?,
                 )?;
             }
         }
@@ -308,10 +313,12 @@ mod tests {
             layers: Some(vec![
                 LayerKind::Recurrent {
                     conv_values: 3,
+                    conv_value_bytes: 4,
                     state_values: 5,
                 },
                 LayerKind::Recurrent {
                     conv_values: 3,
+                    conv_value_bytes: 4,
                     state_values: 5,
                 },
                 LayerKind::Attention {
