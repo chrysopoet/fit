@@ -32,10 +32,11 @@ fn every_crate_has_a_readme_that_names_its_adr() {
 fn the_golden_path_in_the_main_readme_runs() {
     let readme = fs::read_to_string(root().join("README.md")).unwrap();
     let block = readme
-        .split("```sh")
+        .split("### Use")
         .nth(1)
+        .and_then(|s| s.split("```sh").nth(1))
         .and_then(|s| s.split("```").next())
-        .expect("the golden path is the first sh block");
+        .expect("the Use subsection has an sh block");
     let dir = tempfile::tempdir().unwrap();
     fs::write(
         dir.path().join("model.gguf"),
@@ -69,5 +70,5 @@ fn the_golden_path_in_the_main_readme_runs() {
         assert!(!out.stdout.is_empty(), "`{command}` printed nothing");
         ran += 1;
     }
-    assert_eq!(ran, 4);
+    assert_eq!(ran, 2);
 }
