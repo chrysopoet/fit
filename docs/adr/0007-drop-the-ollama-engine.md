@@ -32,7 +32,3 @@ The code does not know Ollama. The GGUF reader (`recipebook-gguf`) reads any GGU
 ## Alternatives considered
 
 - **Read Ollama's manifests and blobs,** so a model can be named as in Ollama. Rejected: it couples recipebook to a folder layout another product owns, and the project no longer uses Ollama.
-
-## Open questions
-
-- None for this product. The product's README and profiles are checked for Ollama mentions in the same change as the ADR's approval.

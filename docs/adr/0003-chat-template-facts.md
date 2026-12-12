@@ -1,13 +1,13 @@
 ---
 number: 0003
-title: "Chat-template facts, and whether a model is an embedding model"
+title: "Chat-template facts and embedding models"
 type: decision
 status: Approved
 date: 2026-12-03
 amends: [0001, 0002]
 needs: [0001, 0002]
 ---
-# ADR 0003: Chat-template facts, and whether a model is an embedding model
+# ADR 0003: Chat-template facts and embedding models
 
 ## Context
 
@@ -85,8 +85,3 @@ Five facts, all flags, of the file layer:
 - **Keep the template in the store and search it on every lookup.** The template can be a megabyte, and the store would carry it for every model. Rejected: the flags are kept, the text is not.
 - **Absent flags read as false.** A caller could not tell a template that says no from a file that has none. Rejected.
 - **The embedding flag from the architecture's name.** Names change, and it is a guess. Rejected for the pooling the file states.
-
-## Open questions
-
-- **Embedding models in MLX:** whether the folder states anything that says a model is an embedding model, decided when one is checked.
-- **A template that says the same in other words:** more phrases are added when a real model needs them, with the template as a test.

@@ -1,13 +1,13 @@
 ---
 number: 0006
-title: "The vocabulary size and the hidden size are model facts"
+title: "Vocabulary and hidden sizes are model facts"
 type: decision
 status: Approved
 date: 2026-12-04
 amends: []
 needs: [0002, 0005]
 ---
-# ADR 0006: The vocabulary size and the hidden size are model facts
+# ADR 0006: Vocabulary and hidden sizes are model facts
 
 ## Context
 
@@ -32,7 +32,3 @@ proportion predicts a model's memory from facts recipebook gives. For MLX, the p
 
 - **Read the vocabulary from the tokenizer file.** It is a second parse of a file recipebook does not otherwise read, for a number the model's config already states. Rejected.
 - **Estimate the width from the weights' sizes.** Quantization hides the width, so the estimate would be a guess. Rejected.
-
-## Open questions
-
-- The GGUF keys for the vocabulary size and the embedding length, to be checked against the pinned files before implementation.

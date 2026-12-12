@@ -1,13 +1,13 @@
 ---
 number: 0004
-title: "Importing recommended profiles: one bounded call, and the sources are other products'"
+title: "Importing recommended profiles in one bounded call"
 type: decision
 status: Approved
 date: 2026-12-03
 amends: [0001]
 needs: [0001, 0003]
 ---
-# ADR 0004: Importing recommended profiles: one bounded call, and the sources are other products'
+# ADR 0004: Importing recommended profiles in one bounded call
 
 ## Context
 
@@ -85,9 +85,3 @@ A JSON object, versioned like the store's files. Its input schema is in `recipeb
 - **Keep editing the file by hand.** It works for one person, and gives no bounds, no source and no way to take back. Rejected.
 - **A folder that recipebook reads on every lookup.** A read of many files on the hot path, and no moment at which a document is checked. Rejected for an explicit call.
 - **One recommended list per model, replaced whole.** Simple, but one source would erase another's advice. Rejected for a list per source.
-
-## Open questions
-
-- **Which product collects recommendations,** and from where: a publisher's files, results that people publish, or both. The owner decides, and the plan has a step for it.
-- **A signature scheme** for profiles that travel, which the collecting product defines.
-- **Whether sources need a priority,** so that one outranks another whatever their times. For now the newest wins.

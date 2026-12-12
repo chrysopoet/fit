@@ -1,13 +1,13 @@
 ---
 number: 0005
-title: "Hybrid MLX models, and a model's text settings under text_config"
+title: "Hybrid MLX models and their text_config"
 type: decision
 status: Approved
 date: 2026-12-04
 amends: [0002]
 needs: [0001, 0002]
 ---
-# ADR 0005: Hybrid MLX models, and a model's text settings under text_config
+# ADR 0005: Hybrid MLX models and their text_config
 
 ## Context
 
@@ -43,7 +43,3 @@ Checked against `mlx-lm` 0.32.2 on `mlx` 0.32.5, with Qwen3.8-27B (revision `b93
 
 - **Count MLX's convolution state as 32-bit, as for GGUF.** 2.9 MiB too much for this model, and wrong by a rule recipebook knows. Rejected.
 - **Halve the convolution values in the MLX adapter.** It gives the right bytes with a wrong count. Rejected.
-
-## Open questions
-
-- **A quantized MLX cache** remains ADR 0002's open question.
