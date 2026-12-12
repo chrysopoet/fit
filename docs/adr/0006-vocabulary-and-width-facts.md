@@ -18,7 +18,7 @@ proportion predicts a model's memory from facts recipebook gives. For MLX, the p
 - **Two facts are added to the profile:** `VocabularySize` (the number of tokens in the model's vocabulary) and `HiddenSize` (the width of the model's hidden state, per token).
 - **Each comes from the file's own statement.** For MLX, the model's `config.json`: `vocab_size` and `hidden_size`, or the same keys under `text_config` ([ADR 0005](0005-hybrid-mlx-models.md)). For GGUF, the header's vocabulary size and embedding length.
 - **A fact the file does not state is absent,** never estimated. A consumer that needs it gets `FactMissing` for it, as for any other fact.
-- **Neither is a fit input yet.** Adding them changes no estimate in proportion, cr8 or any other consumer.
+- **Neither is a fit input yet.** Adding them changes no estimate in proportion or in any other consumer.
 
 ## Consequences
 
