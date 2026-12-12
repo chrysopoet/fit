@@ -1,13 +1,13 @@
 ---
 number: 0002
-title: "MLX models: a folder is a model, and the port knows which formats it reads"
+title: "MLX model folders and the formats they read"
 type: decision
 status: Approved
 date: 2026-12-03
 amends: [0001]
 needs: [0001]
 ---
-# ADR 0002: MLX models: a folder is a model, and the port knows which formats it reads
+# ADR 0002: MLX model folders and the formats they read
 
 ## Context
 
@@ -86,8 +86,3 @@ Four questions follow: what identifies a folder, how the core finds which adapte
 - **Pick the adapter in the command.** Which format a path is in is a decision another product needs too, so the command would hold logic it must not. Rejected.
 - **Try each adapter and use the first that does not refuse.** Needs each adapter to read the weights' header before it can refuse, and a refusal and a damaged file look alike. Rejected for a cheap `accepts`.
 - **Give MLX's cache the names `q8_0` and `q4_0`.** The sizes differ, so a fact under that name would be wrong. Rejected.
-
-## Open questions
-
-- **Quantized MLX caches:** their cache types and sizes, decided with the first product that runs one.
-- **Hybrid MLX models:** their recurrent state, decided when a model of that shape is checked against MLX.

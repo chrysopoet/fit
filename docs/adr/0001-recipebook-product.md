@@ -149,9 +149,3 @@ macOS, Linux and Windows. It drives no inference engine. Windows behaviour is no
 - **The median of a group wins, not the newest.** Smoother, but it needs several runs under identical conditions, and a single new run could not correct an old one. Rejected for now. Revisit it if the newest proves noisy.
 - **A product reads a measurement store directly, for the measured layer.** It would tie recipebook to one store and its format. Rejected: `record` is the only way in.
 - **A database.** Handles many records, but the records of one model are few, and plain files can be read, copied and shared by a user. Rejected.
-
-## Open questions
-
-- **Sharing profiles.** A user can copy a profile file. Whether a command imports a recommended profile, and how a downloaded one is checked beyond its bounds, is decided when a source of recommendations exists.
-- **Concurrent `record` calls** from several processes: how the store serialises them, such as a lock file or an append-only file per record. Decided with the first piece that writes records.
-- **The probe for effective context** is defined by the product that measures it, not here. This ADR only says how its result is stored.
