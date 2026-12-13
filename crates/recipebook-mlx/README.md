@@ -21,9 +21,9 @@ The chat template is `chat_template.jinja` when the folder has one, else `chat_t
 
 The cache figure holds for `f16` only, MLX's default cache in the model's 16-bit type: for another cache type the cache fact is absent. It equals what `mlx-lm` holds for the keys and values of a real model.
 
-**The vocabulary's size and the hidden size** are `vocab_size` and `hidden_size`, under `text_config` when the config has one. A value that is not a whole number in range is absent, not guessed ([ADR 0006](../../docs/adr/4-data/w4cs-vocabulary-and-width-facts.md)).
+**The vocabulary's size and the hidden size** are `vocab_size` and `hidden_size`, under `text_config` when the config has one. A value that is not a whole number in range is absent, not guessed ([ADR w4cs](../../docs/adr/4-data/w4cs-vocabulary-and-width-facts.md)).
 
-**A hybrid model** of gated delta networks between attention layers (a config with `linear_conv_kernel_dim`, `linear_num_key_heads`, `linear_key_head_dim`, `linear_num_value_heads` and `linear_value_head_dim`) has its attention layers from `layer_types`, or else every `full_attention_interval`-th layer. Each other layer keeps a convolution state of `(kernel − 1) × (2 × key heads × key size + value heads × value size)` values in the model's 16-bit type, and a recurrent state of `value heads × value size × key size` 32-bit floats, as `mlx-lm` keeps them ([ADR 0005](../../docs/adr/4-data/h7zx-hybrid-mlx-models.md)). A key that is missing or unusable gives no layers.
+**A hybrid model** of gated delta networks between attention layers (a config with `linear_conv_kernel_dim`, `linear_num_key_heads`, `linear_key_head_dim`, `linear_num_value_heads` and `linear_value_head_dim`) has its attention layers from `layer_types`, or else every `full_attention_interval`-th layer. Each other layer keeps a convolution state of `(kernel − 1) × (2 × key heads × key size + value heads × value size)` values in the model's 16-bit type, and a recurrent state of `value heads × value size × key size` 32-bit floats, as `mlx-lm` keeps them ([ADR h7zx](../../docs/adr/4-data/h7zx-hybrid-mlx-models.md)). A key that is missing or unusable gives no layers.
 
 Any other sliding window, layer list, compressed cache, or linear-attention or state-space key means the cache is not the plain one: the layers are absent, and so are the facts that need them.
 
@@ -51,4 +51,4 @@ RECIPEBOOK_MLX_MODEL=/path/to/folder RECIPEBOOK_MLX_PYTHON=/path/to/python \
 
 ## Decided by
 
-[ADR 0001](../../docs/adr/1-product/r3kq-recipebook-product.md), [ADR 0002](../../docs/adr/4-data/m9vb-mlx-models.md), [ADR 0003](../../docs/adr/4-data/t6fn-chat-template-facts.md) and [ADR 0005](../../docs/adr/4-data/h7zx-hybrid-mlx-models.md).
+[ADR r3kq](../../docs/adr/1-product/r3kq-recipebook-product.md), [ADR m9vb](../../docs/adr/4-data/m9vb-mlx-models.md), [ADR t6fn](../../docs/adr/4-data/t6fn-chat-template-facts.md) and [ADR h7zx](../../docs/adr/4-data/h7zx-hybrid-mlx-models.md).

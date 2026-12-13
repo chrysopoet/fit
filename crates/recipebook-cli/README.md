@@ -51,4 +51,4 @@ The format is read by [`recipebook-profile`](../recipebook-profile/README.md); `
 
 ## Decided by
 
-[ADR 0001](../../docs/adr/1-product/r3kq-recipebook-product.md), [ADR 0002](../../docs/adr/4-data/m9vb-mlx-models.md) and [ADR 0004](../../docs/adr/3-interfaces/j2wd-importing-recommended-profiles.md).
+[ADR r3kq](../../docs/adr/1-product/r3kq-recipebook-product.md), [ADR m9vb](../../docs/adr/4-data/m9vb-mlx-models.md) and [ADR j2wd](../../docs/adr/3-interfaces/j2wd-importing-recommended-profiles.md).

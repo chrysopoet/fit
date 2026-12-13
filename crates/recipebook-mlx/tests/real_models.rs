@@ -1,4 +1,4 @@
-//! The facts of a real MLX model against what MLX holds for it: the criterion of ADR 0002. The
+//! The facts of a real MLX model against what MLX holds for it: the criterion of ADR m9vb. The
 //! test needs a downloaded model, so it is ignored by default and runs in the 30-minute group.
 //!
 //! The model is `mlx-community/Qwen3-0.6B-4bit` at revision `73e3e38d981303bc594367cd910ea6eb48349da8`
