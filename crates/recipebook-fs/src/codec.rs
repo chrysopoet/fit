@@ -210,7 +210,7 @@ fn layer_from_json(json: &Json) -> Result<LayerKind> {
         }),
         Some("recurrent") => Ok(LayerKind::Recurrent {
             conv_values: uint(&o, "conv_values")?,
-            // A store written before ADR h7zx has no such field; only GGUF files had recurrent
+            // A store written before ADR m9vb has no such field; only GGUF files had recurrent
             // layers then, and their convolution state is 32-bit.
             conv_value_bytes: match o.get("conv_value_bytes") {
                 None => 4,
@@ -296,7 +296,7 @@ pub fn file_from_json(json: &Json) -> Result<FileFacts> {
                 })
                 .collect::<Result<Vec<_>>>()?,
             layers,
-            // Absent in profiles kept before ADR w4cs; those lack the facts until read again.
+            // Absent in profiles kept before ADR t6fn; those lack the facts until read again.
             vocabulary_size: o.get("vocabulary_size").and_then(Json::as_u64),
             hidden_size: o.get("hidden_size").and_then(Json::as_u64),
         },

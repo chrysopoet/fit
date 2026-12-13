@@ -60,7 +60,7 @@ fn every_crate_depends_only_on_its_allowed_crates() {
         );
         checked += 1;
     }
-    assert_eq!(checked, 8, "ADRs 0001, 0002 and 0004 list eight crates");
+    assert_eq!(checked, 8, "ADR r3kq lists eight crates");
 }
 
 #[test]

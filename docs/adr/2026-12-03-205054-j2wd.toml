@@ -1,3 +1,0 @@
-area = "interfaces"
-needs = ["r3kq", "t6fn"]
-amends = ["r3kq"]

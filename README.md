@@ -64,7 +64,7 @@ hidden_size = 4096 values (file)
 ## Explore further
 
 - **Commands and formats:** `recipebook --help` lists the commands and the settings. `recipebook schema` prints the input and every JSON output, with the unit and conditions of each fact.
-- **Decisions:** the design is in [`docs/adr/`](docs/adr/), starting with [ADR r3kq](docs/adr/2026-12-03-203009-r3kq-recipebook-product.md).
+- **Decisions:** the design is in [`docs/adr/`](docs/adr/), starting with [ADR r3kq](docs/adr/2026-12-03-203009-r3kq-recipebook-facts-about-each-model.md).
 - **Crates:** each part has its own README in [`crates/`](crates/).
 
 ## License
