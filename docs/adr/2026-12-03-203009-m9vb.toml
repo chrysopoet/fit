@@ -1,0 +1,3 @@
+area = "data"
+needs = ["r3kq"]
+amends = ["r3kq"]

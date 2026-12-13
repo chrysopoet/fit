@@ -6,4 +6,4 @@ It has no normal dependencies, and its development dependencies are `recipebook`
 
 ## Decided by
 
-[ADR r3kq](../../docs/adr/1-product/r3kq-recipebook-product.md).
+[ADR r3kq](../../docs/adr/2026-12-03-203009-r3kq-recipebook-facts-about-each-model.md).

@@ -13,7 +13,7 @@ use recipebook::{CacheType, LayerKind, ModelStructure};
 
 use crate::header::{Entries, Kept, TEMPLATE_KEY};
 
-/// The vocabulary: an array of the tokens, whose length is the vocabulary's size (ADR w4cs). Only its
+/// The vocabulary: an array of the tokens, whose length is the vocabulary's size (ADR t6fn). Only its
 /// length is kept.
 const TOKENS_KEY: &str = "tokenizer.ggml.tokens";
 

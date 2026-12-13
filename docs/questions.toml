@@ -1,17 +1,17 @@
-# Questions, open and answered. An answered entry has a date and says where the answer is recorded.
+# Questions, open and answered. Each question is about one ADR (`adr`) or one plan item (`item`). An answered entry has a date (`answered`) and says where the answer is recorded (`answer_in`).
 
 [[question]]
 id = "Q1"
-concerns = "j2wd"
+adr = "r3kq"
 state = "open"
 text = '''
-**Which product collects recommendations, and from where:** a publisher's files, results that people publish, or both. The owner decides, and the plan has a step for it. (From ADR j2wd.)
+**Which product collects recommendations, and from where:** a publisher's files, results that people publish, or both. The owner decides, and the plan has a step for it. (From ADR r3kq.)
 '''
 
 [[question]]
 id = "Q2"
-concerns = "j2wd"
+adr = "r3kq"
 state = "open"
 text = '''
-**Whether sources need a priority,** so that one outranks another whatever their times. For now the newest wins. (From ADR j2wd.)
+**Whether sources need a priority,** so that one outranks another whatever their times. For now the newest wins. (From ADR r3kq.)
 '''

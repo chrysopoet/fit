@@ -1,12 +1,22 @@
 # What is left to do. Work, not decisions and not current state: the decisions are in docs/adr/,
-# and what is built is in the README.
+# what is built is in the README.
 #
 # One [[item]] for each piece of work. An item is removed when its work is done, and version
-# control keeps the history.
+# control keeps the history. A tool checks this file:
+#   - ids are unique, and `after`, `blocked_by`, `adr` and `delivers` name things that exist;
+#   - `after` has no cycle, and the items of horizon "next" are listed in an order `after` allows;
+#   - a `blocked_by` question is still open; once it is answered the blocker is removed;
+#   - a `delivers` claim has no check yet; once it has one, the delivery is removed, and an item
+#     with no delivery left and no other work is done and removed;
+#   - every claim that has no check is delivered by some item;
+#   - `adr` does not repeat an ADR that `delivers` already names.
 #
 # horizon  "next": the order of work now.  "later": designed, not started. A later item becomes an
 #          ADR (and then work) when the owner starts it.
-# adr      ids of the ADRs the item concerns.
+# after    ids of items that come first.
+# blocked_by  ids of open questions (docs/questions.toml) that stop the item.
+# adr      ids of the ADRs the item concerns, other than those of the claims it delivers.
+# delivers "<adr id>/<claim id>" of the claims the item gives a check.
 
 # --------------------------------------------------------------- next
 
@@ -14,7 +24,7 @@
 id = "ollama-mentions-checked"
 horizon = "next"
 title = "The README and profiles are checked for Ollama mentions"
-adr = ["e8py"]
+adr = ["r3kq"]
 design = '''
 The product's README and profiles are checked for Ollama mentions in the same change as the ADR's approval.
 '''
@@ -25,18 +35,9 @@ The product's README and profiles are checked for Ollama mentions in the same ch
 id = "sharing-profiles"
 horizon = "later"
 title = "Whether a command imports a recommended profile, and how a downloaded one is checked"
-adr = ["j2wd"]
-design = '''
-A user can copy a profile file. Decided when a source of recommendations exists.
-'''
-
-[[item]]
-id = "concurrent-record-calls"
-horizon = "later"
-title = "How the store serialises concurrent record calls from several processes"
 adr = ["r3kq"]
 design = '''
-Such as a lock file, or an append-only file for each record. Decided with the first piece that writes records.
+A user can copy a profile file. Decided when a source of recommendations exists.
 '''
 
 [[item]]
@@ -52,7 +53,7 @@ Defined by the product that measures it, not here. The ADR only says how its res
 id = "quantized-mlx-caches"
 horizon = "later"
 title = "Quantized MLX caches: their cache types and sizes"
-adr = ["m9vb", "h7zx"]
+adr = ["m9vb"]
 design = '''
 Decided with the first product that runs one. Also the recurrent state of hybrid MLX models, decided when a model of that shape is checked against MLX.
 '''
@@ -79,7 +80,7 @@ Added when a real model needs them, with the template as a test.
 id = "profile-signatures"
 horizon = "later"
 title = "A signature scheme for profiles that travel"
-adr = ["j2wd"]
+adr = ["r3kq"]
 design = '''
 Defined by the product that collects recommendations.
 '''
@@ -88,7 +89,7 @@ Defined by the product that collects recommendations.
 id = "gguf-vocabulary-keys"
 horizon = "later"
 title = "The GGUF keys for the vocabulary size and the embedding length"
-adr = ["w4cs"]
+adr = ["t6fn"]
 design = '''
 To be checked against the pinned files before implementation.
 '''

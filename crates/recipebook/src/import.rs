@@ -1,4 +1,4 @@
-//! Importing a recommended profile (ADR j2wd): the document that another product hands in, and the
+//! Importing a recommended profile (ADR r3kq): the document that another product hands in, and the
 //! checks that make it safe to keep. recipebook fetches nothing and checks no signature; it checks
 //! only what the document says.
 

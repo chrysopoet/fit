@@ -14,14 +14,33 @@ fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
+/// The ids of the ADRs: each record `docs/adr/<date>-<HHMMSS>-<id>.toml` has the id as its last
+/// dash-separated part.
+fn adr_ids() -> Vec<String> {
+    let mut ids = Vec::new();
+    for entry in fs::read_dir(root().join("docs/adr")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|e| e.to_str()) != Some("toml") {
+            continue;
+        }
+        let stem = path.file_stem().unwrap().to_str().unwrap();
+        if let Some(id) = stem.rsplit('-').next().filter(|id| id.len() == 4) {
+            ids.push(id.to_string());
+        }
+    }
+    ids
+}
+
 #[test]
 fn every_crate_has_a_readme_that_names_its_adr() {
+    let ids = adr_ids();
+    assert!(!ids.is_empty(), "docs/adr holds no ADR record");
     for entry in fs::read_dir(root().join("crates")).unwrap() {
         let dir = entry.unwrap().path();
         let readme = fs::read_to_string(dir.join("README.md"))
             .unwrap_or_else(|_| panic!("{} has no README.md", dir.display()));
         assert!(
-            (1..=9).any(|n| readme.contains(&format!("ADR 000{n}"))),
+            ids.iter().any(|id| readme.contains(&format!("ADR {id}"))),
             "{} names no ADR",
             dir.display()
         );
