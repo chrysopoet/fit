@@ -139,9 +139,9 @@ pub struct ModelStructure {
     /// The layers, when the adapter understands the architecture's cache. `None` means it does not,
     /// and the facts that need the layers are then absent.
     pub layers: Option<Vec<LayerKind>>,
-    /// The number of tokens in the vocabulary, when the file states it (ADR 0006).
+    /// The number of tokens in the vocabulary, when the file states it (ADR w4cs).
     pub vocabulary_size: Option<u64>,
-    /// The width of the hidden state, per token, when the file states it (ADR 0006).
+    /// The width of the hidden state, per token, when the file states it (ADR w4cs).
     pub hidden_size: Option<u64>,
 }
 

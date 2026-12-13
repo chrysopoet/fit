@@ -29,4 +29,4 @@ An unknown field, a missing one, a version that is not `1`, a fact or condition 
 
 ## Decided by
 
-[ADR 0004](../../docs/adr/3-interfaces/j2wd-importing-recommended-profiles.md).
+[ADR j2wd](../../docs/adr/3-interfaces/j2wd-importing-recommended-profiles.md).

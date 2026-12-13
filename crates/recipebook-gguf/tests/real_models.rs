@@ -1,5 +1,5 @@
 //! The header facts of real model files against what llama.cpp logs for the same file: the
-//! exit criterion of ADR 0001. These tests need large files, so they are ignored by default and
+//! exit criterion of ADR r3kq. These tests need large files, so they are ignored by default and
 //! run in the 30-minute group:
 //!
 //! ```sh
@@ -135,7 +135,7 @@ fn an_architecture_with_a_sliding_window_has_no_cache_fact_and_keeps_the_rest() 
 /// What the chat template and the pooling of a real file say, from the file's own words: the
 /// thinking switch, tool calling, turns that must alternate, a system message that must be first,
 /// then whether it is an embedding model. The values were found by searching each template for
-/// the phrases of ADR 0003, and agree with what another reader of the same files gave.
+/// the phrases of ADR t6fn, and agree with what another reader of the same files gave.
 struct Templates {
     file: &'static str,
     sha256: &'static str,

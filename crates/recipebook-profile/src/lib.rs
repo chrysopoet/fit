@@ -1,4 +1,4 @@
-//! The profile document: the JSON form of a recommended profile (ADR 0004), and the one place that
+//! The profile document: the JSON form of a recommended profile (ADR j2wd), and the one place that
 //! reads it. A product that collects profiles parses what it fetched here, and gives the result to
 //! `Recipebook::import`; the command does the same with a file. The document is untrusted input: it
 //! is read with limits and strictly, and a fault refuses all of it.
