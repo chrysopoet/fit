@@ -1,16 +1,8 @@
-+++
-id = "j2wd"
-title = "Importing recommended profiles in one bounded call"
-date = 2026-12-03
-needs = ["r3kq", "t6fn"]
-amends = ["r3kq"]
-supersedes = []
-+++
 # ADR j2wd: Importing recommended profiles in one bounded call
 
 ## Context
 
-[ADR r3kq](../1-product/r3kq-recipebook-product.md) has three layers of facts: the file, recommended, and measured. The file layer is derived and the measured layer is written by `record`. The recommended layer has no way in: it is a list in a model's JSON file in the store, which a person can edit, and recipebook never writes it. ADR r3kq leaves open "whether a command imports a recommended profile, and how a downloaded one is checked beyond its bounds".
+[ADR r3kq](2026-12-03-203009-r3kq-recipebook-product.md) has three layers of facts: the file, recommended, and measured. The file layer is derived and the measured layer is written by `record`. The recommended layer has no way in: it is a list in a model's JSON file in the store, which a person can edit, and recipebook never writes it. ADR r3kq leaves open "whether a command imports a recommended profile, and how a downloaded one is checked beyond its bounds".
 
 A recommendation is a profile that someone else made: a publisher's advice for a model, a set of results that someone chose to publish, or a person's own file. What it can say is the same as what any fact can say, such as a corrected template flag, an effective context, or a speed on a stated machine.
 

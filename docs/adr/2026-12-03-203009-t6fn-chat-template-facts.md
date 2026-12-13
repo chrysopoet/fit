@@ -1,16 +1,8 @@
-+++
-id = "t6fn"
-title = "Chat-template facts and embedding models"
-date = 2026-12-03
-needs = ["r3kq", "m9vb"]
-amends = ["r3kq", "m9vb"]
-supersedes = []
-+++
 # ADR t6fn: Chat-template facts and embedding models
 
 ## Context
 
-[ADR r3kq](../1-product/r3kq-recipebook-product.md) lists a model's chat-template rules as a later fact, "added when a product needs them, in their own ADR". Another product needs them now. What a model's file says about its template decides how a prompt is built and whether a request can be sent:
+[ADR r3kq](2026-12-03-203009-r3kq-recipebook-product.md) lists a model's chat-template rules as a later fact, "added when a product needs them, in their own ADR". Another product needs them now. What a model's file says about its template decides how a prompt is built and whether a request can be sent:
 
 - whether the template has a switch for the model's thinking mode, so a request can ask the model not to think;
 - whether the template handles the tools a request offers, so the model can call them;

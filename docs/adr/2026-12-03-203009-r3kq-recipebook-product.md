@@ -1,11 +1,3 @@
-+++
-id = "r3kq"
-title = "recipebook: facts about each model"
-date = 2026-12-03
-needs = []
-amends = []
-supersedes = []
-+++
 # ADR r3kq: recipebook: facts about each model
 
 ## Context

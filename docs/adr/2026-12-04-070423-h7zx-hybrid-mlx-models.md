@@ -1,16 +1,8 @@
-+++
-id = "h7zx"
-title = "Hybrid MLX models and their text_config"
-date = 2026-12-04
-needs = ["r3kq", "m9vb"]
-amends = ["m9vb"]
-supersedes = []
-+++
 # ADR h7zx: Hybrid MLX models and their text_config
 
 ## Context
 
-[ADR m9vb](m9vb-mlx-models.md) understands dense MLX models only, and says that a hybrid MLX model is not understood until its recurrent state has been checked against MLX, and then gets its own ADR. Two kinds of MLX folder are not read today:
+[ADR m9vb](2026-12-03-203009-m9vb-mlx-models.md) understands dense MLX models only, and says that a hybrid MLX model is not understood until its recurrent state has been checked against MLX, and then gets its own ADR. Two kinds of MLX folder are not read today:
 
 - **A model that also reads images** keeps its language model's settings under `text_config`, with `model_type` at the top. `mlx-community/Devstral-Small-2-24B-Instruct-2512-4bit` is one: the reader finds no `num_hidden_layers` and refuses the folder.
 - **A hybrid model** of gated delta networks between attention layers, such as `mlx-community/Qwen3.8-27B-4bit` (`qwen3_5`, 64 layers, every fourth one attention). Its config gives `linear_conv_kernel_dim`, `linear_num_key_heads`, `linear_key_head_dim`, `linear_num_value_heads`, `linear_value_head_dim`, and `full_attention_interval` or `layer_types`.

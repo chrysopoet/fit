@@ -12,7 +12,7 @@ The adapter of `ModelFile` for GGUF files. It holds no decision: what a structur
 
 ## What it reads
 
-Only the keys it needs, after the architecture's name: the layer count, the trained context, the number of experts, the heads, key and value lengths, the recurrent keys and the pooling type. Also `tokenizer.chat_template`, when it is a string of at most 1 MiB: the core says what it says. A longer one is skipped, and gives no template facts. A template that is not UTF-8 is still searched. The vocabulary's size is the length of `tokenizer.ggml.tokens`, whose strings are skipped without being held, and the hidden size is `embedding_length` ([ADR w4cs](../../docs/adr/4-data/w4cs-vocabulary-and-width-facts.md)). Every other value is skipped without being held.
+Only the keys it needs, after the architecture's name: the layer count, the trained context, the number of experts, the heads, key and value lengths, the recurrent keys and the pooling type. Also `tokenizer.chat_template`, when it is a string of at most 1 MiB: the core says what it says. A longer one is skipped, and gives no template facts. A template that is not UTF-8 is still searched. The vocabulary's size is the length of `tokenizer.ggml.tokens`, whose strings are skipped without being held, and the hidden size is `embedding_length` ([ADR w4cs](../../docs/adr/2026-12-04-125810-w4cs-vocabulary-and-width-facts.md)). Every other value is skipped without being held.
 
 Two shapes are understood, and checked against llama.cpp's own logs:
 
@@ -46,4 +46,4 @@ RECIPEBOOK_MODELS=/path/to/models cargo test -p recipebook-gguf --test real_mode
 
 ## Decided by
 
-[ADR r3kq](../../docs/adr/1-product/r3kq-recipebook-product.md), [ADR m9vb](../../docs/adr/4-data/m9vb-mlx-models.md) and [ADR t6fn](../../docs/adr/4-data/t6fn-chat-template-facts.md).
+[ADR r3kq](../../docs/adr/2026-12-03-203009-r3kq-recipebook-product.md), [ADR m9vb](../../docs/adr/2026-12-03-203009-m9vb-mlx-models.md) and [ADR t6fn](../../docs/adr/2026-12-03-203009-t6fn-chat-template-facts.md).
