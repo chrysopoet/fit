@@ -14,4 +14,4 @@ An adapter's tests call the contract with a real file or folder. The core's test
 
 ## Decided by
 
-[ADR 0001](../../docs/adr/0001-recipebook-product.md) and [ADR 0002](../../docs/adr/0002-mlx-models.md).
+[ADR 0001](../../docs/adr/1-product/r3kq-recipebook-product.md) and [ADR 0002](../../docs/adr/4-data/m9vb-mlx-models.md).

@@ -31,4 +31,4 @@ The `recommended` list of a model's file holds facts like a record's, with `fact
 
 ## Decided by
 
-[ADR 0001](../../docs/adr/0001-recipebook-product.md) and [ADR 0004](../../docs/adr/0004-importing-recommended-profiles.md).
+[ADR 0001](../../docs/adr/1-product/r3kq-recipebook-product.md) and [ADR 0004](../../docs/adr/3-interfaces/j2wd-importing-recommended-profiles.md).

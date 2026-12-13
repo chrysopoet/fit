@@ -1,0 +1,17 @@
+# Questions, open and answered. An answered entry has a date and says where the answer is recorded.
+
+[[question]]
+id = "Q1"
+concerns = "j2wd"
+state = "open"
+text = '''
+**Which product collects recommendations, and from where:** a publisher's files, results that people publish, or both. The owner decides, and the plan has a step for it. (From ADR j2wd.)
+'''
+
+[[question]]
+id = "Q2"
+concerns = "j2wd"
+state = "open"
+text = '''
+**Whether sources need a priority,** so that one outranks another whatever their times. For now the newest wins. (From ADR j2wd.)
+'''

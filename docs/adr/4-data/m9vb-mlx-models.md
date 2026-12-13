@@ -1,22 +1,21 @@
----
-number: 0002
-title: "MLX model folders and the formats they read"
-type: decision
-status: Approved
-date: 2026-12-03
-amends: [0001]
-needs: [0001]
----
-# ADR 0002: MLX model folders and the formats they read
++++
+id = "m9vb"
+title = "MLX model folders and the formats they read"
+date = 2026-12-03
+needs = ["r3kq"]
+amends = ["r3kq"]
+supersedes = []
++++
+# ADR m9vb: MLX model folders and the formats they read
 
 ## Context
 
-[ADR 0001](0001-recipebook-product.md) reads GGUF files, which llama.cpp and Ollama use. MLX is the third engine the project supports, and it does not use GGUF: a model is a folder with `config.json`, one or more `*.safetensors` files and the tokenizer's files. ADR 0001 makes publishing wait for an adapter for it.
+[ADR r3kq](../1-product/r3kq-recipebook-product.md) reads GGUF files, which llama.cpp and Ollama use. MLX is the third engine the project supports, and it does not use GGUF: a model is a folder with `config.json`, one or more `*.safetensors` files and the tokenizer's files. ADR r3kq makes publishing wait for an adapter for it.
 
 Facts found by reading a small MLX model (`mlx-community/Qwen3-0.6B-4bit`, revision `73e3e38d981303bc594367cd910ea6eb48349da8`) and running it with `mlx-lm` 0.29.1 on `mlx` 0.29.3:
 
 - `config.json` gives `model_type`, `num_hidden_layers`, `num_key_value_heads`, `head_dim`, `max_position_embeddings`, `sliding_window` and `use_sliding_window`.
-- MLX's default cache stores the model's own type (here 16-bit): after a prompt of 1, 100 and 1,000 tokens it held 114,688 bytes for each token. That is 28 layers × 8 heads × 128 values × 2 (keys and values) × 2 bytes, the rule ADR 0001 already uses.
+- MLX's default cache stores the model's own type (here 16-bit): after a prompt of 1, 100 and 1,000 tokens it held 114,688 bytes for each token. That is 28 layers × 8 heads × 128 values × 2 (keys and values) × 2 bytes, the rule ADR r3kq already uses.
 - MLX can also quantize its cache, but with its own block layout (a group size, and a scale and a bias for each group). Those sizes are not llama.cpp's `q8_0` and `q4_0`.
 - The weights are in one or more files, and `model.safetensors.index.json` only lists which file holds which tensor.
 
@@ -33,7 +32,7 @@ Four questions follow: what identifies a folder, how the core finds which adapte
 
 ### Which adapter reads a path
 
-- **`ModelFile` gets one more call, `accepts`,** which says, cheaply and without reading the weights, whether a path is in this adapter's format: a GGUF adapter checks the four magic bytes, an MLX adapter checks for a folder with a `config.json`. It amends ADR 0001's port.
+- **`ModelFile` gets one more call, `accepts`,** which says, cheaply and without reading the weights, whether a path is in this adapter's format: a GGUF adapter checks the four magic bytes, an MLX adapter checks for a folder with a `config.json`. It amends ADR r3kq's port.
 - **The core has a `Formats` value that holds adapters in an order and is itself a `ModelFile`.** For a path it uses the first adapter that accepts it, and a path that none accepts is `unsupported_format`. The product that composes recipebook chooses the adapters and their order. The command lists GGUF, then MLX.
 
 ### What a format says about a cache type
@@ -56,7 +55,7 @@ Four questions follow: what identifies a folder, how the core finds which adapte
 
 ### Concurrent writers
 
-- **ADR 0001's open question on concurrent `record` calls** is settled by what `recipebook-fs` does: each change is read, changed and written under an exclusive lock on one file, and a write is a rename of a finished copy. The adapter's README says so.
+- **ADR r3kq's open question on concurrent `record` calls** is settled by what `recipebook-fs` does: each change is read, changed and written under an exclusive lock on one file, and a write is a rename of a finished copy. The adapter's README says so.
 
 ### Criteria
 
@@ -64,7 +63,7 @@ Four questions follow: what identifies a folder, how the core finds which adapte
   - The cache per token of the small model above equals what `mlx-lm` holds, 114,688 bytes, and its identity matches the pinned SHA-256 of each file. This test needs a downloaded model, so it is ignored by default, pinned by revision and SHA-256, and runs in the 30-minute group.
   - The adapter passes the `ModelFile` contract, including `accepts`, and a mutation-fuzz test of `config.json` shows no panic.
   - The command shows an MLX folder and a GGUF file with the same output shape.
-- **Compatibility:** the adapter is built and linted on Linux and Windows as the project names. ADR 0001's publish criterion that MLX be served is then met for dense models.
+- **Compatibility:** the adapter is built and linted on Linux and Windows as the project names. ADR r3kq's publish criterion that MLX be served is then met for dense models.
 
 ## Consequences
 

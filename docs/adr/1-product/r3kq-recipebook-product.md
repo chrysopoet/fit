@@ -1,13 +1,12 @@
----
-number: 0001
-title: "recipebook: facts about each model"
-type: decision
-status: Approved
-date: 2026-12-03
-amends: []
-needs: []
----
-# ADR 0001: recipebook: facts about each model
++++
+id = "r3kq"
+title = "recipebook: facts about each model"
+date = 2026-12-03
+needs = []
+amends = []
+supersedes = []
++++
+# ADR r3kq: recipebook: facts about each model
 
 ## Context
 

@@ -2,7 +2,9 @@
 
 recipebook tells you what is known about a model: its memory per token of cache, its context length and its measured speeds, each under the conditions it holds for.
 
-Part of the [chrysopoet](https://github.com/chrysopoet) family. Stage: incubating (the interface may still change).
+Part of the [chrysopoet](https://github.com/chrysopoet) family.
+
+Stage: incubating (the interface may still change).
 
 ## Why recipebook
 
@@ -62,7 +64,7 @@ hidden_size = 4096 values (file)
 ## Explore further
 
 - **Commands and formats:** `recipebook --help` lists the commands and the settings. `recipebook schema` prints the input and every JSON output, with the unit and conditions of each fact.
-- **Decisions:** the design is in [`docs/adr/`](docs/adr/), starting with [ADR 0001](docs/adr/0001-recipebook-product.md).
+- **Decisions:** the design is in [`docs/adr/`](docs/adr/), starting with [ADR 0001](docs/adr/1-product/r3kq-recipebook-product.md).
 - **Crates:** each part has its own README in [`crates/`](crates/).
 
 ## License

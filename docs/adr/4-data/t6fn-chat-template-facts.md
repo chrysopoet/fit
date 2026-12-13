@@ -1,17 +1,16 @@
----
-number: 0003
-title: "Chat-template facts and embedding models"
-type: decision
-status: Approved
-date: 2026-12-03
-amends: [0001, 0002]
-needs: [0001, 0002]
----
-# ADR 0003: Chat-template facts and embedding models
++++
+id = "t6fn"
+title = "Chat-template facts and embedding models"
+date = 2026-12-03
+needs = ["r3kq", "m9vb"]
+amends = ["r3kq", "m9vb"]
+supersedes = []
++++
+# ADR t6fn: Chat-template facts and embedding models
 
 ## Context
 
-[ADR 0001](0001-recipebook-product.md) lists a model's chat-template rules as a later fact, "added when a product needs them, in their own ADR". Another product needs them now. What a model's file says about its template decides how a prompt is built and whether a request can be sent:
+[ADR r3kq](../1-product/r3kq-recipebook-product.md) lists a model's chat-template rules as a later fact, "added when a product needs them, in their own ADR". Another product needs them now. What a model's file says about its template decides how a prompt is built and whether a request can be sent:
 
 - whether the template has a switch for the model's thinking mode, so a request can ask the model not to think;
 - whether the template handles the tools a request offers, so the model can call them;
@@ -57,8 +56,8 @@ Five facts, all flags, of the file layer:
 
 ### Files of a folder that are read again
 
-- **The stamp of an MLX folder** also covers `tokenizer_config.json` and `chat_template.jinja`, so it changes when the template does. **The identity does not:** a change of template keeps the model's identity, as ADR 0002 says of the tokenizer's files.
-- **A file's facts are read again whenever its identity had to be worked out again,** that is, when its stamp is new. Before, they were read once for an identity. This amends ADR 0001, and lets a changed template reach the facts under the same identity.
+- **The stamp of an MLX folder** also covers `tokenizer_config.json` and `chat_template.jinja`, so it changes when the template does. **The identity does not:** a change of template keeps the model's identity, as ADR m9vb says of the tokenizer's files.
+- **A file's facts are read again whenever its identity had to be worked out again,** that is, when its stamp is new. Before, they were read once for an identity. This amends ADR r3kq, and lets a changed template reach the facts under the same identity.
 
 ### Tests
 

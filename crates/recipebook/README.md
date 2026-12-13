@@ -42,4 +42,4 @@ let profile = book.lookup(&ModelRef::File("model.gguf".into()), &Conditions::non
 
 ## Decided by
 
-[ADR 0001](../../docs/adr/0001-recipebook-product.md), [ADR 0002](../../docs/adr/0002-mlx-models.md), [ADR 0003](../../docs/adr/0003-chat-template-facts.md) and [ADR 0004](../../docs/adr/0004-importing-recommended-profiles.md).
+[ADR 0001](../../docs/adr/1-product/r3kq-recipebook-product.md), [ADR 0002](../../docs/adr/4-data/m9vb-mlx-models.md), [ADR 0003](../../docs/adr/4-data/t6fn-chat-template-facts.md) and [ADR 0004](../../docs/adr/3-interfaces/j2wd-importing-recommended-profiles.md).
