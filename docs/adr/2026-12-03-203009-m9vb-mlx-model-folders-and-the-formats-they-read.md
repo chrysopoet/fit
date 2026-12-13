@@ -45,7 +45,7 @@ Facts found by reading MLX models and running them with `mlx-lm`:
 
 ### Crate
 
-- **`recipebook-mlx`** is the adapter, named under organisation ADR 0001. It depends on `recipebook` and on a SHA-256 and a JSON library. The command's dependency rule gets it, and the consumer crate keeps none.
+- **`recipebook-mlx`** is the adapter, named under organisation ADR kftc. It depends on `recipebook` and on a SHA-256 and a JSON library. The command's dependency rule gets it, and the consumer crate keeps none.
 
 ### Concurrent writers
 
