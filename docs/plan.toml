@@ -85,11 +85,3 @@ design = '''
 Defined by the product that collects recommendations.
 '''
 
-[[item]]
-id = "gguf-vocabulary-keys"
-horizon = "later"
-title = "The GGUF keys for the vocabulary size and the embedding length"
-adr = ["t6fn"]
-design = '''
-To be checked against the pinned files before implementation.
-'''
