@@ -1,26 +1,25 @@
----
-number: 0005
-title: "Hybrid MLX models and their text_config"
-type: decision
-status: Approved
-date: 2026-12-04
-amends: [0002]
-needs: [0001, 0002]
----
-# ADR 0005: Hybrid MLX models and their text_config
++++
+id = "h7zx"
+title = "Hybrid MLX models and their text_config"
+date = 2026-12-04
+needs = ["r3kq", "m9vb"]
+amends = ["m9vb"]
+supersedes = []
++++
+# ADR h7zx: Hybrid MLX models and their text_config
 
 ## Context
 
-[ADR 0002](0002-mlx-models.md) understands dense MLX models only, and says that a hybrid MLX model is not understood until its recurrent state has been checked against MLX, and then gets its own ADR. Two kinds of MLX folder are not read today:
+[ADR m9vb](m9vb-mlx-models.md) understands dense MLX models only, and says that a hybrid MLX model is not understood until its recurrent state has been checked against MLX, and then gets its own ADR. Two kinds of MLX folder are not read today:
 
 - **A model that also reads images** keeps its language model's settings under `text_config`, with `model_type` at the top. `mlx-community/Devstral-Small-2-24B-Instruct-2512-4bit` is one: the reader finds no `num_hidden_layers` and refuses the folder.
 - **A hybrid model** of gated delta networks between attention layers, such as `mlx-community/Qwen3.8-27B-4bit` (`qwen3_5`, 64 layers, every fourth one attention). Its config gives `linear_conv_kernel_dim`, `linear_num_key_heads`, `linear_key_head_dim`, `linear_num_value_heads`, `linear_value_head_dim`, and `full_attention_interval` or `layer_types`.
 
 Checked against `mlx-lm` 0.32.2 on `mlx` 0.32.5, with Qwen3.8-27B (revision `b935172e4bb5dcd0543774a34748fb92422e3027`) after 4,096 tokens:
 
-- The 16 attention layers held 65,536 bytes for each token: 4 heads × 256 values × 2 (keys and values) × 2 bytes, the rule of ADR 0001.
+- The 16 attention layers held 65,536 bytes for each token: 4 heads × 256 values × 2 (keys and values) × 2 bytes, the rule of ADR r3kq.
 - Each of the 48 recurrent layers held a convolution state of 3 × 10,240 values in `bfloat16` (61,440 bytes) and a recurrent state of 48 × 128 × 128 values in `float32` (3,145,728 bytes): 153,944,064 bytes for one sequence.
-- llama.cpp keeps the same values, but its convolution state is 32-bit, so the same model's recurrent state is 156,893,184 bytes there (ADR 0001's criterion, 149.625 MiB).
+- llama.cpp keeps the same values, but its convolution state is 32-bit, so the same model's recurrent state is 156,893,184 bytes there (ADR r3kq's criterion, 149.625 MiB).
 
 ## Decision
 

@@ -1,17 +1,16 @@
----
-number: 0004
-title: "Importing recommended profiles in one bounded call"
-type: decision
-status: Approved
-date: 2026-12-03
-amends: [0001]
-needs: [0001, 0003]
----
-# ADR 0004: Importing recommended profiles in one bounded call
++++
+id = "j2wd"
+title = "Importing recommended profiles in one bounded call"
+date = 2026-12-03
+needs = ["r3kq", "t6fn"]
+amends = ["r3kq"]
+supersedes = []
++++
+# ADR j2wd: Importing recommended profiles in one bounded call
 
 ## Context
 
-[ADR 0001](0001-recipebook-product.md) has three layers of facts: the file, recommended, and measured. The file layer is derived and the measured layer is written by `record`. The recommended layer has no way in: it is a list in a model's JSON file in the store, which a person can edit, and recipebook never writes it. ADR 0001 leaves open "whether a command imports a recommended profile, and how a downloaded one is checked beyond its bounds".
+[ADR r3kq](../1-product/r3kq-recipebook-product.md) has three layers of facts: the file, recommended, and measured. The file layer is derived and the measured layer is written by `record`. The recommended layer has no way in: it is a list in a model's JSON file in the store, which a person can edit, and recipebook never writes it. ADR r3kq leaves open "whether a command imports a recommended profile, and how a downloaded one is checked beyond its bounds".
 
 A recommendation is a profile that someone else made: a publisher's advice for a model, a set of results that someone chose to publish, or a person's own file. What it can say is the same as what any fact can say, such as a corrected template flag, an effective context, or a speed on a stated machine.
 
@@ -48,13 +47,13 @@ A JSON object, versioned like the store's files. Its input schema is in `recipeb
 - **All or nothing.** A document is checked whole before anything is kept, and kept by one write.
 - **A source's earlier facts for the model are replaced.** `import` keeps the facts of the same `source` for that model out of what it kept before, so a new file from a source is its whole advice and an empty `facts` list takes it back. Facts of other sources stay.
 - **Importing the same document twice leaves the same store.**
-- **Every recommended fact names its source,** and a profile shows it. Within the layer, as in ADR 0001, the newest answer wins: by `issued_at_ms`, and for equal times the later import.
+- **Every recommended fact names its source,** and a profile shows it. Within the layer, as in ADR r3kq, the newest answer wins: by `issued_at_ms`, and for equal times the later import.
 - **A recommendation never changes the file layer or the records.** It only joins the layer between them.
 
 ### Interface
 
 - **Core:** `Recipebook::import(document)` gives the model and how many facts were kept and how many replaced. The error cases are ones a caller can match: the existing `invalid_input`, `missing_condition` and `store_failed`, and `header_over_limit` is not used here; an over-size document is `invalid_input`.
-- **Port:** `ProfileStore` gets `replace_recommended(model, source, facts)`, which swaps the facts of one source in one write. This amends ADR 0001's port. Every adapter and the fake have it, and the store contract tests it.
+- **Port:** `ProfileStore` gets `replace_recommended(model, source, facts)`, which swaps the facts of one source in one write. This amends ADR r3kq's port. Every adapter and the fake have it, and the store contract tests it.
 - **The facts of the recommended layer carry their source,** so `Fact` has an optional `source`, which is set for that layer only.
 - **Command:** `recipebook import [--input FILE]`, from a file or standard input as `record` is, with `--json` and a stable schema. It stops with exit code 2 and names `--input` when standard input is a terminal.
 - **Stored:** the model's file keeps each recommended fact with its source and its time.

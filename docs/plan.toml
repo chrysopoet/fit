@@ -1,0 +1,94 @@
+# What is left to do. Work, not decisions and not current state: the decisions are in docs/adr/,
+# and what is built is in the README.
+#
+# One [[item]] for each piece of work. An item is removed when its work is done, and version
+# control keeps the history.
+#
+# horizon  "next": the order of work now.  "later": designed, not started. A later item becomes an
+#          ADR (and then work) when the owner starts it.
+# adr      ids of the ADRs the item concerns.
+
+# --------------------------------------------------------------- next
+
+[[item]]
+id = "ollama-mentions-checked"
+horizon = "next"
+title = "The README and profiles are checked for Ollama mentions"
+adr = ["e8py"]
+design = '''
+The product's README and profiles are checked for Ollama mentions in the same change as the ADR's approval.
+'''
+
+# --------------------------------------------------------------- later
+
+[[item]]
+id = "sharing-profiles"
+horizon = "later"
+title = "Whether a command imports a recommended profile, and how a downloaded one is checked"
+adr = ["j2wd"]
+design = '''
+A user can copy a profile file. Decided when a source of recommendations exists.
+'''
+
+[[item]]
+id = "concurrent-record-calls"
+horizon = "later"
+title = "How the store serialises concurrent record calls from several processes"
+adr = ["r3kq"]
+design = '''
+Such as a lock file, or an append-only file for each record. Decided with the first piece that writes records.
+'''
+
+[[item]]
+id = "effective-context-probe"
+horizon = "later"
+title = "The probe for effective context"
+adr = ["r3kq"]
+design = '''
+Defined by the product that measures it, not here. The ADR only says how its result is stored.
+'''
+
+[[item]]
+id = "quantized-mlx-caches"
+horizon = "later"
+title = "Quantized MLX caches: their cache types and sizes"
+adr = ["m9vb", "h7zx"]
+design = '''
+Decided with the first product that runs one. Also the recurrent state of hybrid MLX models, decided when a model of that shape is checked against MLX.
+'''
+
+[[item]]
+id = "embedding-models-in-mlx"
+horizon = "later"
+title = "Whether an MLX folder says that a model is an embedding model"
+adr = ["t6fn"]
+design = '''
+Decided when one is checked.
+'''
+
+[[item]]
+id = "more-chat-template-phrases"
+horizon = "later"
+title = "More phrases for a template that says the same in other words"
+adr = ["t6fn"]
+design = '''
+Added when a real model needs them, with the template as a test.
+'''
+
+[[item]]
+id = "profile-signatures"
+horizon = "later"
+title = "A signature scheme for profiles that travel"
+adr = ["j2wd"]
+design = '''
+Defined by the product that collects recommendations.
+'''
+
+[[item]]
+id = "gguf-vocabulary-keys"
+horizon = "later"
+title = "The GGUF keys for the vocabulary size and the embedding length"
+adr = ["w4cs"]
+design = '''
+To be checked against the pinned files before implementation.
+'''

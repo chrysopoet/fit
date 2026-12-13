@@ -1,22 +1,21 @@
----
-number: 0006
-title: "Vocabulary and hidden sizes are model facts"
-type: decision
-status: Approved
-date: 2026-12-04
-amends: []
-needs: [0002, 0005]
----
-# ADR 0006: Vocabulary and hidden sizes are model facts
++++
+id = "w4cs"
+title = "Vocabulary and hidden sizes are model facts"
+date = 2026-12-04
+needs = ["m9vb", "h7zx"]
+amends = []
+supersedes = []
++++
+# ADR w4cs: Vocabulary and hidden sizes are model facts
 
 ## Context
 
-proportion predicts a model's memory from facts recipebook gives. For MLX, the part of the memory that does not grow with the context differs by model, from about 100 MiB to about 2,100 MiB ([proportion ADR 0006](https://github.com/chrysopoet/proportion/blob/main/docs/adr/0006-mlx-buffers.md)). Its candidates depend on the vocabulary size and the hidden size, which recipebook does not record. Without them the candidates cannot be tested, and a rule cannot be fitted for more than four models.
+proportion predicts a model's memory from facts recipebook gives. For MLX, the part of the memory that does not grow with the context differs by model, from about 100 MiB to about 2,100 MiB ([proportion ADR w4cs](https://github.com/chrysopoet/proportion/blob/main/docs/adr/0006-mlx-buffers.md)). Its candidates depend on the vocabulary size and the hidden size, which recipebook does not record. Without them the candidates cannot be tested, and a rule cannot be fitted for more than four models.
 
 ## Decision
 
 - **Two facts are added to the profile:** `VocabularySize` (the number of tokens in the model's vocabulary) and `HiddenSize` (the width of the model's hidden state, per token).
-- **Each comes from the file's own statement.** For MLX, the model's `config.json`: `vocab_size` and `hidden_size`, or the same keys under `text_config` ([ADR 0005](0005-hybrid-mlx-models.md)). For GGUF, the header's vocabulary size and embedding length.
+- **Each comes from the file's own statement.** For MLX, the model's `config.json`: `vocab_size` and `hidden_size`, or the same keys under `text_config` ([ADR h7zx](h7zx-hybrid-mlx-models.md)). For GGUF, the header's vocabulary size and embedding length.
 - **A fact the file does not state is absent,** never estimated. A consumer that needs it gets `FactMissing` for it, as for any other fact.
 - **Neither is a fit input yet.** Adding them changes no estimate in proportion or in any other consumer.
 
