@@ -4,7 +4,7 @@ recipebook tells you what is known about a model: its memory per token of cache,
 
 Part of the [chrysopoet](https://github.com/chrysopoet) family.
 
-Stage: incubating (the interface may still change).
+Stage: incubating.
 
 ## Why recipebook
 
