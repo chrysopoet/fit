@@ -9,7 +9,7 @@ How a model runs depends on facts about the model: the memory its cache takes fo
 - **A model file is untrusted input.** It comes from a download, and its header is read before anything else is known about it.
 - **A model's name is not its identity.** A renamed file is the same model, and two files with one name may not be.
 - **Recommendations come from outside.** A recommendation is a profile that someone else made: a publisher's advice for a model, a set of results that someone chose to publish, or a person's own file. recipebook has no network and no trust model, and must stay small and depend on nothing. Several sources can speak about one model, and a new file from one source must replace that source's earlier advice, not another's.
-- **The project supports two engines,** llama.cpp (GGUF files) and MLX (model folders). It dropped Ollama as a runtime (chrysopoet principles, runtimes in 0006), and nothing in the repository reads Ollama's folders.
+- **The project supports two engines,** llama.cpp (GGUF files) and MLX (model folders). Ollama is not one of its runtimes (chrysopoet principles, runtimes in 0006), and nothing in the repository reads Ollama's folders.
 
 ## Decision
 
@@ -19,7 +19,7 @@ How a model runs depends on facts about the model: the memory its cache takes fo
 
 - **recipebook reports facts about a model, and decides nothing.** It reads what a model's file says, keeps what was recommended and what was measured, and answers "what is known about this model, under these conditions". What to do with a fact (a budget, a context length, a placement) is for the product that asks.
 - **It never measures and never runs a model.** A measurement is made by another product and handed to `record`. It depends on no other product, so any product may use it.
-- **Facts are keyed by the SHA-256 of the model file,** so a renamed file matches and a changed file does not.
+- **Facts are keyed by the SHA-256 of the model file,** so a renamed file matches and a changed file does not. An MLX model folder is keyed by the SHA-256 of a manifest of its files ([ADR m9vb](2026-12-03-203009-m9vb-mlx-model-folders-and-the-formats-they-read.md)).
 - **It holds no fact about a named model in its code.** A value comes from the file, from a recommendation, or from a recorded measurement.
 - **It serves two engines: llama.cpp (GGUF) and MLX.** Ollama is not named as an engine in the product's documents or profiles. The GGUF adapter reads any GGUF file it is given; a model Ollama downloaded is a GGUF file, read by giving its path. recipebook keeps no knowledge of Ollama's folder layout.
 
@@ -43,7 +43,7 @@ A later layer overrides an earlier one for the same fact. Each value says which 
 | **Effective context** | measured |
 
 - **Effective context** is a context size, in tokens, at which a recall probe passes, for one model file, cache type and engine. recipebook does not define or run the probe; the product that measures it does. A value is recorded with the probe's name and version and the context size it tested, so two values are comparable only when those match.
-- **Other facts of the file** (the chat template's rules, embedding models, the vocabulary and hidden sizes) are in their own ADR.
+- **Other facts of the file** (the chat template's rules, embedding models, the vocabulary and hidden sizes) are in [ADR t6fn](2026-12-03-203009-t6fn-chat-template-embedding-vocabulary-and-hidden-size-facts.md).
 - **A fact that cannot be derived is absent, not guessed.** A lookup says "unknown" for it, so a caller never takes an estimate for a measurement.
 
 ### How measured facts arrive
@@ -56,7 +56,7 @@ A later layer overrides an earlier one for the same fact. Each value says which 
 ### How recommended facts arrive
 
 - **One call brings a recommended profile in: `import`.** It takes a profile document, checks it, and keeps its facts in the recommended layer of one model. It reads a file, standard input or a value in memory. It fetches nothing and sends nothing.
-- **Where profiles come from is for other products.** A product that collects them, by fetching, by reading a folder or by publishing results, calls `import` with each one. Which product that is stays a decision of the owner, outside this ADR.
+- **Where profiles come from is for other products.** A product that collects them, by fetching, by reading a folder or by publishing results, calls `import` with each one.
 - **recipebook does not check who made a profile.** A product that fetches checks its source, and a signature if there is one, before it calls `import`. `import` checks only what the document says.
 
 **The profile document** is a JSON object, versioned like the store's files. Its input schema is in `recipebook schema`.
@@ -80,7 +80,7 @@ A later layer overrides an earlier one for the same fact. Each value says which 
 
 ### Interface
 
-- **Core, `recipebook`:** the domain types (a model identity, a fact with its layer and, for the recommended layer, its source, a record with its conditions, a profile), the rules that derive each file fact from a header's values, and the ports it needs. The calls are verbs: `lookup` (the profile of a model, for given conditions), `record` (add a measured value), `import` (add a recommended profile; it gives the model, how many facts were kept and how many replaced), `list` (the models it knows).
+- **Core, `recipebook`:** the domain types (a model identity, a fact with its layer and, for the recommended layer, its source, a record with its conditions, a profile), the rules that derive each file fact from a header's values, and the ports it needs. The calls are verbs: `lookup` (the profile of a model, for given conditions), `record` (add a measured value), `import` (add a recommended profile; it gives the model, how many facts were kept and how many replaced), `list` (the models it knows). `Formats` holds the `ModelFile` adapters in an order and picks the one that accepts a path ([ADR m9vb](2026-12-03-203009-m9vb-mlx-model-folders-and-the-formats-they-read.md)).
 - **Ports:**
   - `ModelFile`: identify a file (its SHA-256 and size), read its header facts, and say whether a path is in its format. One adapter for each model format.
   - `ProfileStore`: keep the recommended profiles and the records. It swaps the facts of one source in one write (`replace_recommended(model, source, facts)`).
@@ -166,7 +166,7 @@ macOS, Linux and Windows. It drives no inference engine. Windows behaviour is no
 - **Facts about known models written into the code.** The list grows with every model, and each new model needs a release. Rejected, and the principle holds for every product.
 - **Store measurements per workspace.** A model's speed does not depend on the project, so it would be measured and kept again for each project. Rejected.
 - **recipebook measures.** It would need to start engines and bring a measurement runner into a component that every product uses. Rejected: the measuring product records the result, and recipebook stays small.
-- **The median of a group wins, not the newest.** Smoother, but it needs several runs under identical conditions, and a single new run could not correct an old one. Rejected for now. Revisit it if the newest proves noisy.
+- **The median of a group wins, not the newest.** Smoother, but it needs several runs under identical conditions, and a single new run could not correct an old one. Rejected.
 - **A product reads a measurement store directly, for the measured layer.** It would tie recipebook to one store and its format. Rejected: `record` is the only way in.
 - **A database.** Handles many records, but the records of one model are few, and plain files can be read, copied and shared by a user. Rejected.
 - **recipebook fetches profiles from a place it knows.** It would need a network, a list of places and keys, and every product that uses it would carry them. Rejected.

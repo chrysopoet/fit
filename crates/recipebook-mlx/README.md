@@ -21,7 +21,7 @@ The chat template is `chat_template.jinja` when the folder has one, else `chat_t
 
 The cache figure holds for `f16` only, MLX's default cache in the model's 16-bit type: for another cache type the cache fact is absent. It equals what `mlx-lm` holds for the keys and values of a real model.
 
-**The vocabulary's size and the hidden size** are `vocab_size` and `hidden_size`, under `text_config` when the config has one. A value that is not a whole number in range is absent, not guessed ([ADR t6fn](../../docs/adr/2026-12-03-203009-t6fn-template-embedding-vocabulary-and-width-facts.md)).
+**The vocabulary's size and the hidden size** are `vocab_size` and `hidden_size`, under `text_config` when the config has one. A value that is not a whole number in range is absent, not guessed ([ADR t6fn](../../docs/adr/2026-12-03-203009-t6fn-chat-template-embedding-vocabulary-and-hidden-size-facts.md)).
 
 **A hybrid model** of gated delta networks between attention layers (a config with `linear_conv_kernel_dim`, `linear_num_key_heads`, `linear_key_head_dim`, `linear_num_value_heads` and `linear_value_head_dim`) has its attention layers from `layer_types`, or else every `full_attention_interval`-th layer. Each other layer keeps a convolution state of `(kernel − 1) × (2 × key heads × key size + value heads × value size)` values in the model's 16-bit type, and a recurrent state of `value heads × value size × key size` 32-bit floats, as `mlx-lm` keeps them ([ADR m9vb](../../docs/adr/2026-12-03-203009-m9vb-mlx-model-folders-and-the-formats-they-read.md)). A key that is missing or unusable gives no layers.
 
@@ -51,4 +51,4 @@ RECIPEBOOK_MLX_MODEL=/path/to/folder RECIPEBOOK_MLX_PYTHON=/path/to/python \
 
 ## Decided by
 
-[ADR r3kq](../../docs/adr/2026-12-03-203009-r3kq-recipebook-facts-about-each-model.md), [ADR m9vb](../../docs/adr/2026-12-03-203009-m9vb-mlx-model-folders-and-the-formats-they-read.md), [ADR t6fn](../../docs/adr/2026-12-03-203009-t6fn-template-embedding-vocabulary-and-width-facts.md) and [ADR m9vb](../../docs/adr/2026-12-03-203009-m9vb-mlx-model-folders-and-the-formats-they-read.md).
+[ADR r3kq](../../docs/adr/2026-12-03-203009-r3kq-recipebook-facts-about-each-model.md), [ADR m9vb](../../docs/adr/2026-12-03-203009-m9vb-mlx-model-folders-and-the-formats-they-read.md) and [ADR t6fn](../../docs/adr/2026-12-03-203009-t6fn-chat-template-embedding-vocabulary-and-hidden-size-facts.md).
