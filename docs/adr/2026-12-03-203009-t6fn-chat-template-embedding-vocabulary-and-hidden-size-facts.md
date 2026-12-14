@@ -2,7 +2,7 @@
 
 ## Context
 
-[ADR r3kq](2026-12-03-203009-r3kq-recipebook-facts-about-each-model.md) lists a model's chat-template rules as a later fact, added when a product needs them. Other products need them, and more facts of the file besides.
+[ADR r3kq](2026-12-03-203009-r3kq-recipebook-facts-about-each-model.md) derives a model's size, architecture, cache and recurrent state from its file. Products need more facts of the file than these.
 
 What a model's file says about its template decides how a prompt is built and whether a request can be sent:
 
@@ -11,7 +11,7 @@ What a model's file says about its template decides how a prompt is built and wh
 - whether the template refuses a prompt whose user and assistant turns do not alternate;
 - whether the template refuses a system message that is not the first message.
 
-Whether a model is an embedding model is also a fact of its file: it states how it pools token vectors. And proportion predicts a model's memory from facts recipebook gives; for MLX, the part of the memory that does not grow with the context differs by model, and its candidate rules depend on the vocabulary size and the hidden size, which recipebook did not record.
+Whether a model is an embedding model is also a fact of its file: it states how it pools token vectors. And proportion predicts a model's memory from facts recipebook gives; for MLX, the part of the memory that does not grow with the context differs by model, and its candidate rules depend on the vocabulary size and the hidden size.
 
 Facts found by reading real files:
 
@@ -53,8 +53,8 @@ Five facts, all flags, of the file layer:
 
 - **Two facts are in the profile:** `VocabularySize` (the number of tokens in the model's vocabulary) and `HiddenSize` (the width of the model's hidden state, per token).
 - **Each comes from the file's own statement.** For MLX, the model's `config.json`: `vocab_size` and `hidden_size`, or the same keys under `text_config`. For GGUF, the vocabulary's size is the length of the token array (its strings are skipped without being held) and the hidden size is the embedding length.
-- **A fact the file does not state is absent,** never estimated. A consumer that needs it gets `FactMissing` for it, as for any other fact. A profile from before these facts lacks them until it is read again.
-- **Neither is a fit input yet.** Adding them changes no estimate in any consumer.
+- **A fact the file does not state is absent,** never estimated. A consumer that needs it gets `FactMissing` for it, as for any other fact. A stored profile without them lacks them until the file is read again.
+- **recipebook reports them and decides nothing with them,** as for every fact (ADR r3kq).
 
 ### Tests
 

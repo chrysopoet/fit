@@ -2,12 +2,12 @@
 
 ## Context
 
-[ADR r3kq](2026-12-03-203009-r3kq-recipebook-facts-about-each-model.md) reads GGUF files, which llama.cpp uses. MLX is the other engine the project supports, and it does not use GGUF: a model is a folder with `config.json`, one or more `*.safetensors` files and the tokenizer's files. Publishing waits for an adapter for it.
+[ADR r3kq](2026-12-03-203009-r3kq-recipebook-facts-about-each-model.md) serves two engines. llama.cpp uses GGUF files. MLX does not: a model is a folder with `config.json`, one or more `*.safetensors` files and the tokenizer's files.
 
 Facts found by reading MLX models and running them with `mlx-lm`:
 
 - `config.json` gives `model_type`, `num_hidden_layers`, `num_key_value_heads`, `head_dim`, `max_position_embeddings`, `sliding_window` and `use_sliding_window`.
-- MLX's default cache stores the model's own type (16-bit): for a small dense model it held 114,688 bytes for each token, which is layers × heads × head size × 2 (keys and values) × 2 bytes, the rule ADR r3kq already uses.
+- MLX's default cache stores the model's own type (16-bit): for a small dense model it held 114,688 bytes for each token, which is layers × heads × head size × 2 (keys and values) × 2 bytes, the rule ADR r3kq uses.
 - MLX can also quantize its cache, but with its own block layout (a group size, and a scale and a bias for each group). Those sizes are not llama.cpp's `q8_0` and `q4_0`.
 - The weights are in one or more files, and `model.safetensors.index.json` only lists which file holds which tensor.
 - **A model that also reads images** keeps its language model's settings under `text_config`, with `model_type` at the top.
@@ -30,14 +30,14 @@ Facts found by reading MLX models and running them with `mlx-lm`:
 ### What a format says about a cache type
 
 - **A structure says which cache types its numbers hold for.** GGUF files: `f16`, `q8_0` and `q4_0`. MLX folders: `f16` only, which is MLX's default cache in the model's 16-bit type. For another cache type the cache fact is absent, not estimated.
-- **The condition `cache_type`** keeps its three values. An MLX quantized cache gets its own values, with its own ADR, when a product needs it and the sizes are checked against MLX.
+- **The condition `cache_type`** has three values, `f16`, `q8_0` and `q4_0`. An MLX quantized cache is none of them, so it has no value and no cache fact.
 
 ### Which MLX architectures are understood
 
 - **A config's language model is read from `text_config` when there is one;** `model_type` stays the folder's own. A `text_config` that is not an object is refused as `unsupported_format`.
 - **Dense:** a config with `num_hidden_layers`, `num_key_value_heads` and `max_position_embeddings`, where `head_dim` is given or is `hidden_size` divided by `num_attention_heads`. Every layer has a cache.
 - **A hybrid model of gated delta networks** is understood when its config has the five `linear_*` keys above. Its attention layers are those `layer_types` names `full_attention`, or else every `full_attention_interval`-th layer; the others are recurrent. A key that is missing or unusable, a `layer_types` of another length or with another name, or a sliding window gives no layers, so the facts that need them are absent.
-- **A recurrent layer says how many bytes one value of its convolution state takes:** 4 for llama.cpp (GGUF), 2 for MLX, which keeps it in the model's 16-bit type. Its recurrent state is 32-bit in both. The core's `LayerKind::Recurrent` has `conv_value_bytes`; a store written before it has none, and is read as 4, the only value GGUF files gave.
+- **A recurrent layer says how many bytes one value of its convolution state takes:** 4 for llama.cpp (GGUF), 2 for MLX, which keeps it in the model's 16-bit type. Its recurrent state is 32-bit in both. The core's `LayerKind::Recurrent` has `conv_value_bytes`; a stored layer without it is read as 4, the GGUF value.
 - **Not understood, so the layers are absent:** a sliding window (`sliding_window` that is set while `use_sliding_window` is not false), a `layer_types` list that is not the hybrid's, other linear-attention or state-space keys, or a compressed cache (`kv_lora_rank`). The facts that need the layers are then absent, as for GGUF.
 - **The experts** are `num_experts`, `num_local_experts` or `n_routed_experts`, when one is above zero.
 - **The licence** is absent: `config.json` does not name one.
@@ -45,7 +45,7 @@ Facts found by reading MLX models and running them with `mlx-lm`:
 
 ### Crate
 
-- **`recipebook-mlx`** is the adapter, named under organisation ADR kftc. It depends on `recipebook` and on a SHA-256 and a JSON library. The command's dependency rule gets it, and the consumer crate keeps none.
+- **`recipebook-mlx`** is the adapter, named under organisation ADR kftc. It depends on `recipebook` and on a SHA-256 and a JSON library. The command's dependency test lists it, and the consumer crate does not depend on it.
 
 ### Concurrent writers
 
@@ -57,7 +57,7 @@ Facts found by reading MLX models and running them with `mlx-lm`:
   - The cache per token of the small dense model above equals what `mlx-lm` holds, 114,688 bytes, and its identity matches the pinned SHA-256 of each file. The attention layers' cache and the recurrent state of a hybrid model equal what `mlx-lm` holds for it. These tests need a downloaded model, so they are ignored by default, pinned by revision and SHA-256, and run in the 30-minute group.
   - The adapter passes the `ModelFile` contract, including `accepts`, and a mutation-fuzz test of `config.json` shows no panic.
   - The command shows an MLX folder and a GGUF file with the same output shape.
-- **Compatibility:** the adapter is built and linted on Linux and Windows as the project names. ADR r3kq's publish criterion that MLX be served is then met.
+- **Compatibility:** the adapter is built and linted on Linux and Windows as the project names. With it, MLX is served, as ADR r3kq's publish criterion asks.
 
 ## Consequences
 
@@ -69,10 +69,9 @@ Facts found by reading MLX models and running them with `mlx-lm`:
 
 **Negative**
 - Hashing a folder reads every weight file once, as a GGUF file is read.
-- An MLX quantized cache has no fact until its own ADR.
-- Sliding-window MLX models, and hybrid shapes other than gated delta networks (such as state-space layers), have no cache fact for now.
+- An MLX quantized cache has no fact.
+- Sliding-window MLX models, and hybrid shapes other than gated delta networks (such as state-space layers), have no cache fact.
 - The port has one more call, so every adapter and fake has it.
-- `LayerKind::Recurrent` changed shape, a breaking change of the core's public type, allowed before the product is public.
 
 ## Alternatives considered
 

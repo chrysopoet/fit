@@ -55,7 +55,16 @@ horizon = "later"
 title = "Quantized MLX caches: their cache types and sizes"
 adr = ["m9vb"]
 design = '''
-Decided with the first product that runs one. Also the recurrent state of hybrid MLX models, decided when a model of that shape is checked against MLX.
+Decided with the first product that runs one, with the sizes checked against MLX.
+'''
+
+[[item]]
+id = "sliding-window-and-other-hybrid-caches"
+horizon = "later"
+title = "Cache facts for sliding-window models, and for hybrid shapes other than gated delta networks"
+adr = ["m9vb"]
+design = '''
+Such a model, a GGUF file or an MLX folder, has no layers, so its cache fact is absent. A rule for each shape is checked against the engine that runs it, as the dense and gated-delta-network rules are.
 '''
 
 [[item]]
