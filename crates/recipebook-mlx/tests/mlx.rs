@@ -359,6 +359,7 @@ fn weight_files_that_are_links_are_followed_as_in_a_download_cache() {
 fn mlx_folders_pass_the_model_file_contract() {
     let dir = folder(&qwen3_config(), &[("model.safetensors", &[7; 64])]);
     let foreign = dir.path().join("model.safetensors");
+    let empty = tempfile::tempdir().unwrap();
     let expected = FileFacts {
         size_bytes: 64 + fs::metadata(dir.path().join("config.json")).unwrap().len(),
         structure: ModelStructure {
@@ -389,6 +390,7 @@ fn mlx_folders_pass_the_model_file_contract() {
             expected,
             missing: &dir.path().join("none"),
             foreign: &foreign,
+            folder: empty.path(),
         },
     );
 }

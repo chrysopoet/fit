@@ -34,10 +34,14 @@ fn unreadable(path: &Path, e: &std::io::Error) -> Error {
 
 impl ModelFile for GgufFiles {
     fn accepts(&self, path: &Path) -> Result<bool> {
-        let mut file = File::open(path).map_err(|e| unreadable(path, &e))?;
-        if !file.metadata().map_err(|e| unreadable(path, &e))?.is_file() {
+        // Checked before the open, because Windows refuses to open a folder as a file.
+        if !std::fs::metadata(path)
+            .map_err(|e| unreadable(path, &e))?
+            .is_file()
+        {
             return Ok(false);
         }
+        let mut file = File::open(path).map_err(|e| unreadable(path, &e))?;
         let mut magic = [0u8; 4];
         Ok(file.read_exact(&mut magic).is_ok() && &magic == b"GGUF")
     }

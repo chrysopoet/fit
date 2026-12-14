@@ -17,6 +17,7 @@ fn gguf_files_pass_the_model_file_contract() {
     fs::write(&valid, &bytes).unwrap();
     let foreign = dir.path().join("notes.txt");
     fs::write(&foreign, b"hello").unwrap();
+    let empty = tempfile::tempdir().unwrap();
 
     let expected = FileFacts {
         size_bytes: bytes.len() as u64,
@@ -48,6 +49,7 @@ fn gguf_files_pass_the_model_file_contract() {
             expected,
             missing: &dir.path().join("none.gguf"),
             foreign: &foreign,
+            folder: empty.path(),
         },
     );
 }

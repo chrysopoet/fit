@@ -362,7 +362,7 @@ pub fn store_contract<S: ProfileStore>(make: impl Fn() -> S) {
 }
 
 /// What a [`ModelFile`] adapter is tested with: a valid file and the facts it must give, a path
-/// with no file, and a file in no supported format.
+/// with no file, a file in no supported format, and an empty folder.
 pub struct ModelFileCase<'a> {
     /// A valid model file.
     pub valid: &'a Path,
@@ -372,6 +372,8 @@ pub struct ModelFileCase<'a> {
     pub missing: &'a Path,
     /// A file that is not in the adapter's format.
     pub foreign: &'a Path,
+    /// An empty folder, which no adapter accepts.
+    pub folder: &'a Path,
 }
 
 /// The contract of a [`ModelFile`] adapter: every adapter passes it.
@@ -383,6 +385,10 @@ pub fn model_file_contract(files: &impl ModelFile, case: &ModelFileCase) {
     assert!(
         !files.accepts(case.foreign).unwrap(),
         "a file in another format is not accepted, and that is not an error"
+    );
+    assert!(
+        !files.accepts(case.folder).unwrap(),
+        "an empty folder is not accepted, and that is not an error"
     );
     assert_eq!(
         files.accepts(case.missing).unwrap_err().code(),
