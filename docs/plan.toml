@@ -18,15 +18,17 @@
 # adr      ids of the ADRs the item concerns, other than those of the claims it delivers.
 # delivers "<adr id>/<claim id>" of the claims the item gives a check.
 
+# ---- goals
+
 # --------------------------------------------------------------- next
 
 [[item]]
-id = "ollama-mentions-checked"
+id = "r3kq-claims"
 horizon = "next"
-title = "The README and profiles are checked for Ollama mentions"
+title = "Every decision of ADR r3kq has a claim and a check"
 adr = ["r3kq"]
 design = '''
-The product's README and profiles are checked for Ollama mentions in the same change as the ADR's approval.
+Only the bullet on facts kept with their reader has claims. Give the layers, the lookup order, imports, the store and the command claims that name their tests, so a change to any of them shows in the ADR's status.
 '''
 
 # --------------------------------------------------------------- later
@@ -94,3 +96,11 @@ design = '''
 Defined by the product that collects recommendations.
 '''
 
+[[item]]
+id = "reader-version-pinned-to-output"
+horizon = "later"
+title = "A test ties each adapter's reader version to what it reads"
+adr = ["r3kq"]
+design = '''
+A snapshot of the facts each adapter reads from its fixtures, kept with its READER. A change to the facts without a new READER fails the test, so a forgotten bump cannot keep stale facts.
+'''
