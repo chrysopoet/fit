@@ -1,6 +1,0 @@
-commit = "b84cc8d6d96d083b22cb06fbe752999dbbb68144"
-date = 2026-12-17
-
-[[result]]
-check = "test crates/recipebook-fs/tests/store.rs::file_facts_kept_before_readers_were_recorded_have_no_reader"
-verdict = "pass"
