@@ -361,6 +361,7 @@ fn mlx_folders_pass_the_model_file_contract() {
     let foreign = dir.path().join("model.safetensors");
     let empty = tempfile::tempdir().unwrap();
     let expected = FileFacts {
+        reader: recipebook_mlx::READER.into(),
         size_bytes: 64 + fs::metadata(dir.path().join("config.json")).unwrap().len(),
         structure: ModelStructure {
             architecture: "qwen3".into(),

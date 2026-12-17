@@ -12,6 +12,7 @@ A folder with a `config.json` and at least one `*.safetensors` file. Links are f
 - **`identify`:** the SHA-256 of a manifest: one line `<name>\t<SHA-256 of the file>\n` for `config.json` and for each weight file, sorted by name. A change to the config, a weight or a weight file's name changes the identity; the tokenizer does not.
 - **`stamp`:** the real path, the total size of the config and the weights, and the newest modification time among them and the template's files, so a changed template is read again. The identity does not follow the template.
 - **`read`:** the same total size, and the structure from `config.json`.
+- **`reader`:** `READER`, this reader and its version. Its number is raised with any change to what `read` gives, so facts an older reader kept are read again.
 
 ## What it reads
 

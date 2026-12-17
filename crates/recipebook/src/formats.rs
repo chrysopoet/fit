@@ -60,4 +60,8 @@ impl ModelFile for Formats {
     fn read(&self, path: &Path) -> Result<FileFacts> {
         self.adapter_for(path)?.read(path)
     }
+
+    fn reader(&self, path: &Path) -> Result<String> {
+        self.adapter_for(path)?.reader(path)
+    }
 }

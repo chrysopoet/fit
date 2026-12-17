@@ -25,6 +25,10 @@ pub use structure::{structure, wanted, StructureError};
 #[derive(Debug, Default, Clone, Copy)]
 pub struct GgufFiles;
 
+/// This reader and its version, the `reader` of the facts it gives. Raise the number with any
+/// change to what [`GgufFiles`] reads from a header, so facts an older reader kept are read again.
+pub const READER: &str = "gguf/1";
+
 fn unreadable(path: &Path, e: &std::io::Error) -> Error {
     Error::UnreadableFile {
         path: path.display().to_string(),
@@ -113,8 +117,13 @@ impl ModelFile for GgufFiles {
             }
         })?;
         Ok(FileFacts {
+            reader: READER.into(),
             size_bytes: meta.len(),
             structure,
         })
+    }
+
+    fn reader(&self, _path: &Path) -> Result<String> {
+        Ok(READER.into())
     }
 }

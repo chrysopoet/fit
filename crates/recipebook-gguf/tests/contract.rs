@@ -20,6 +20,7 @@ fn gguf_files_pass_the_model_file_contract() {
     let empty = tempfile::tempdir().unwrap();
 
     let expected = FileFacts {
+        reader: recipebook_gguf::READER.into(),
         size_bytes: bytes.len() as u64,
         structure: ModelStructure {
             architecture: "qwen3".into(),

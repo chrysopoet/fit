@@ -8,6 +8,7 @@ The adapter of `ModelFile` for GGUF files. It holds no decision: what a structur
 - **`identify`:** the SHA-256 of all of a file's bytes, read in 1 MiB blocks.
 - **`stamp`:** the real path, size and modification time, so the core knows when a file changed.
 - **`read`:** the file's size, and its structure from the header, without loading the weights.
+- **`reader`:** `READER`, this reader and its version. Its number is raised with any change to what `read` gives, so facts an older reader kept are read again.
 - **`read_header_stream` and `structure`:** for a product that has a reader and no path, such as one that streams a download. The header is read from a reader that cannot seek, reading and dropping what it does not keep, with the same limits; a test checks that it gives the same answer as the seeking reader on every mutated header.
 
 ## What it reads

@@ -148,6 +148,10 @@ pub struct ModelStructure {
 /// What an adapter reads from a model file: its size and its structure.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileFacts {
+    /// What read them: the adapter's reader and its version, such as `gguf/1`. Facts kept with
+    /// another reader are read again, so a reader that learns more is never shadowed by what an
+    /// older one kept. Empty for facts kept before readers were recorded.
+    pub reader: String,
     /// The size of the file in bytes.
     pub size_bytes: u64,
     /// The structure read from its header.

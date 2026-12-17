@@ -65,8 +65,11 @@ impl<F: ModelFile, S: ProfileStore> Recipebook<F, S> {
                 let (id, fresh) = self.identify(path)?;
                 let mut doc = self.store.read(&id)?.unwrap_or_default();
                 // A file whose stamp is new may have changed in a way its identity does not show,
-                // such as a chat template, so its facts are read again.
-                if fresh || doc.file.is_none() {
+                // such as a chat template, so its facts are read again. Facts are derived data:
+                // those another reader kept are read again too, so a newer reader is never
+                // shadowed by what an older one kept.
+                let reader = self.files.reader(path)?;
+                if fresh || doc.file.as_ref().is_none_or(|f| f.reader != reader) {
                     let file = self.files.read(path)?;
                     self.store.keep_file(&id, &file)?;
                     doc.file = Some(file);
