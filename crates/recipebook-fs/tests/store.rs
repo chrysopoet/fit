@@ -118,6 +118,14 @@ fn file_facts_kept_before_readers_were_recorded_have_no_reader() {
     let file = store.read(&id('a')).unwrap().unwrap().file.unwrap();
     assert_eq!(file.reader, "", "no reader, so every reader reads it again");
     assert_eq!(file.structure, recipebook_testkit::dense_facts(2).structure);
+
+    doc["file"]["reader"] = serde_json::json!(5);
+    fs::write(&path, doc.to_string()).unwrap();
+    assert_eq!(
+        store.read(&id('a')).unwrap_err().code(),
+        "store_failed",
+        "a reader that is not text is refused"
+    );
 }
 
 #[test]
