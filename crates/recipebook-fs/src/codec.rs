@@ -227,6 +227,7 @@ fn layer_from_json(json: &Json) -> Result<LayerKind> {
 pub fn file_to_json(file: &FileFacts) -> Json {
     let s = &file.structure;
     json!({
+        "reader": file.reader,
         "size_bytes": file.size_bytes,
         "architecture": s.architecture,
         "trained_context": s.trained_context,
@@ -256,6 +257,15 @@ pub fn file_from_json(json: &Json) -> Result<FileFacts> {
         _ => return Err(bad("layers is not a list")),
     };
     Ok(FileFacts {
+        // Absent in facts kept before readers were recorded: an empty reader matches none, so
+        // those facts are read again.
+        reader: match o.get("reader") {
+            None => String::new(),
+            Some(r) => r
+                .as_str()
+                .ok_or_else(|| bad("reader is not text"))?
+                .to_string(),
+        },
         size_bytes: uint(&o, "size_bytes")?,
         structure: ModelStructure {
             architecture: field(&o, "architecture")?

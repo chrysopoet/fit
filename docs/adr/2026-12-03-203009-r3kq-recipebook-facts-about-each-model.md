@@ -111,6 +111,7 @@ Named under organisation ADR kftc.
 - **Plain files, versioned.** One JSON file for each model, named by its SHA-256, holding its recommended values and its records. The file carries a format version, and an unknown version is refused, not guessed. The format is described by the `schema` command.
 - **The files are readable by their owner only,** on systems that have such a mode. No secret is stored, and `record` stores no command line.
 - **Hashing a large file is slow,** so the SHA-256 of a file is kept with its size and modification time and reused while they are unchanged.
+- **The facts read from a file are derived data, kept with what read them.** Each `ModelFile` adapter names its reader and a version (`gguf/1`, `mlx/1`), raised with any change to what it reads. A lookup by file reads the header again when the stamp is new or when the kept facts name another reader, so a reader that learns more is never shadowed by what an older one kept. Facts kept before readers were recorded have none, and are read again. A header read is cheap; the SHA-256, the costly part, depends only on the bytes and is not redone. The store's format version stays a refusal: a model's file also holds its records and recommended facts, which are source data and are never dropped to rebuild.
 
 ### Untrusted input
 
@@ -174,4 +175,7 @@ macOS, Linux and Windows. It drives no inference engine. Windows behaviour is no
 - **Keep editing the recommended list in the file by hand.** It works for one person, and gives no bounds, no source and no way to take back. Rejected.
 - **A folder that recipebook reads on every lookup.** A read of many files on the hot path, and no moment at which a document is checked. Rejected for an explicit call.
 - **One recommended list per model, replaced whole.** Simple, but one source would erase another's advice. Rejected for a list per source.
+- **Keep read facts until the file's stamp changes.** What recipebook did first. A new release that reads more from a header (the facts of [ADR t6fn](2026-12-03-203009-t6fn-chat-template-embedding-vocabulary-and-hidden-size-facts.md)) left those facts absent for every file already seen. Rejected for a reader version.
+- **The crate's version as the reader's version.** Needs no hand-kept number, but the version changes only at a release, and not with a change to the reader between releases. Rejected for a number raised with the reader.
+- **Read the header on every lookup.** Never stale, but a header read is file I/O on every lookup, and an MLX folder is several files. Rejected for reading again only on a new stamp or reader.
 - **Read Ollama's manifests and blobs,** so a model can be named as in Ollama. Rejected: it couples recipebook to a folder layout another product owns, and the project no longer uses Ollama.

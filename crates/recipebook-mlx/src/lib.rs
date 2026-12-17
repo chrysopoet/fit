@@ -18,6 +18,11 @@ use sha2::{Digest, Sha256};
 pub use config::{structure, ConfigError, MAX_CONFIG_BYTES, MAX_DEPTH};
 pub use template::{from_jinja, from_tokenizer_config, Template, MAX_TOKENIZER_CONFIG_BYTES};
 
+/// This reader and its version, the `reader` of the facts it gives. Raise the number with any
+/// change to what [`MlxFiles`] reads from a model folder, so facts an older reader kept are read
+/// again.
+pub const READER: &str = "mlx/1";
+
 /// The most weight files a model folder may have.
 pub const MAX_WEIGHT_FILES: usize = 4096;
 
@@ -180,9 +185,14 @@ impl ModelFile for MlxFiles {
             chat
         });
         Ok(FileFacts {
+            reader: READER.into(),
             size_bytes: parts.iter().map(|p| p.size).sum(),
             structure,
         })
+    }
+
+    fn reader(&self, _path: &Path) -> Result<String> {
+        Ok(READER.into())
     }
 }
 

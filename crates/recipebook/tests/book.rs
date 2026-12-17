@@ -385,6 +385,34 @@ fn a_file_with_no_template_has_no_template_facts_and_a_format_that_does_not_say_
 }
 
 #[test]
+fn facts_another_reader_kept_are_read_again_though_the_file_did_not_change() {
+    let files = FakeFiles::new();
+    files.put("/m/a.gguf", &id('a'), dense_facts(2));
+    let b = Recipebook::new(&files, MemoryStore::new());
+    b.lookup(&file(), &Conditions::none()).unwrap();
+
+    // A newer reader learns more from the same file: same identity, same stamp.
+    let mut newer = dense_facts(2);
+    newer.reader = "fake/2".into();
+    newer.structure.chat = Some(recipebook::ChatFacts::default());
+    files.put("/m/a.gguf", &id('a'), newer);
+    let after = b.lookup(&file(), &Conditions::none()).unwrap();
+    assert_eq!(
+        flag(&after, FactName::ThinkingSwitch),
+        Some(false),
+        "the newer reader's facts answer, not the older reader's"
+    );
+    assert_eq!((files.identified(), files.reads()), (1, 2), "no new hash");
+
+    b.lookup(&file(), &Conditions::none()).unwrap();
+    assert_eq!(
+        files.reads(),
+        2,
+        "facts of the same reader are not read again"
+    );
+}
+
+#[test]
 fn a_file_whose_stamp_changed_has_its_facts_read_again_under_the_same_identity() {
     let files = FakeFiles::new();
     files.put("/m/a.gguf", &id('a'), dense_facts(2));

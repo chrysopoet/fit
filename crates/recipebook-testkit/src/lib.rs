@@ -105,6 +105,10 @@ impl ModelFile for FakeFiles {
         self.read.set(self.read.get() + 1);
         Ok(self.get(path)?.1)
     }
+
+    fn reader(&self, path: &Path) -> Result<String> {
+        Ok(self.get(path)?.1.reader)
+    }
 }
 
 /// A profile store in memory, that can be made to fail.
@@ -223,6 +227,7 @@ pub fn id(digit: char) -> ModelId {
 /// The facts of a small dense model, for tests.
 pub fn dense_facts(layers: usize) -> FileFacts {
     FileFacts {
+        reader: "fake/1".into(),
         size_bytes: 1_000,
         structure: ModelStructure {
             architecture: "dense".into(),
@@ -417,6 +422,12 @@ pub fn model_file_contract(files: &impl ModelFile, case: &ModelFileCase) {
         files.read(case.valid).unwrap(),
         case.expected,
         "the header gives the expected facts"
+    );
+    let reader = files.reader(case.valid).unwrap();
+    assert!(!reader.is_empty(), "a reader names itself");
+    assert_eq!(
+        reader, case.expected.reader,
+        "the reader named before a read is the one the facts record"
     );
 
     assert_eq!(

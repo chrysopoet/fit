@@ -104,6 +104,23 @@ fn model_file(dir: &Path) -> std::path::PathBuf {
 }
 
 #[test]
+fn file_facts_kept_before_readers_were_recorded_have_no_reader() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = FsStore::open(dir.path()).unwrap();
+    store
+        .keep_file(&id('a'), &recipebook_testkit::dense_facts(2))
+        .unwrap();
+    let path = model_file(dir.path());
+    let mut doc: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    doc["file"].as_object_mut().unwrap().remove("reader");
+    fs::write(&path, doc.to_string()).unwrap();
+
+    let file = store.read(&id('a')).unwrap().unwrap().file.unwrap();
+    assert_eq!(file.reader, "", "no reader, so every reader reads it again");
+    assert_eq!(file.structure, recipebook_testkit::dense_facts(2).structure);
+}
+
+#[test]
 fn a_file_with_an_unknown_version_is_refused_by_code() {
     let dir = tempfile::tempdir().unwrap();
     let store = FsStore::open(dir.path()).unwrap();

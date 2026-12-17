@@ -33,6 +33,11 @@ pub trait ModelFile {
 
     /// The size and structure of a file, read from its header without loading the weights.
     fn read(&self, path: &Path) -> Result<FileFacts>;
+
+    /// The reader that [`read`](ModelFile::read) would use for a path, and its version: the
+    /// `reader` of the facts it gives. It reads nothing from the file, so a caller can tell
+    /// whether facts it kept are still those this reader gives.
+    fn reader(&self, path: &Path) -> Result<String>;
 }
 
 /// What the store keeps for one model.
@@ -84,6 +89,9 @@ impl<T: ModelFile + ?Sized> ModelFile for &T {
     }
     fn read(&self, path: &Path) -> Result<FileFacts> {
         (**self).read(path)
+    }
+    fn reader(&self, path: &Path) -> Result<String> {
+        (**self).reader(path)
     }
 }
 
