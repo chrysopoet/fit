@@ -9,7 +9,7 @@ How a model runs depends on facts about the model: the memory its cache takes fo
 - **A model file is untrusted input.** It comes from a download, and its header is read before anything else is known about it.
 - **A model's name is not its identity.** A renamed file is the same model, and two files with one name may not be.
 - **Recommendations come from outside.** A recommendation is a profile that someone else made: a publisher's advice for a model, a set of results that someone chose to publish, or a person's own file. recipebook has no network and no trust model, and must stay small and depend on nothing. Several sources can speak about one model, and a new file from one source must replace that source's earlier advice, not another's.
-- **The project supports two engines,** llama.cpp (GGUF files) and MLX (model folders). Ollama is not one of its runtimes (chrysopoet principles, runtimes in 0006), and nothing in the repository reads Ollama's folders.
+- **The project supports two engines,** llama.cpp (GGUF files) and MLX (model folders). Ollama is not one of its runtimes (the project's supported runtimes), and nothing in the repository reads Ollama's folders.
 
 ## Decision
 
@@ -133,7 +133,7 @@ Set before the work, as organisation 0007-product-development.md requires.
 - **Compatibility:** macOS, Linux and Windows: tests on macOS, a container on Linux, and a lint of a Windows build, as the project names. Both engines are served through facts.
 - **Publish:**
   - It still meets the compatibility principle, with the MLX adapter.
-  - Its API has not changed while the chrysopoet products were its only users.
+  - Its API has not changed while the products of its own family were its only users.
   - The repository is checked for secrets and internal paths, and the name is checked again on crates.io, Homebrew and `chrysopoet/`.
 
 ### How the repositories work together
