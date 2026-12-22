@@ -59,6 +59,14 @@ fn failed(path: &Path, e: impl std::fmt::Display) -> Error {
 static COUNTER: AtomicU64 = AtomicU64::new(0);
 
 impl FsStore {
+    /// A handle for read-only lookup, without creating directories or a lock file.
+    pub fn inspect(dir: &Path) -> Self {
+        Self {
+            dir: dir.to_path_buf(),
+            max_identities: MAX_IDENTITIES,
+        }
+    }
+
     /// The store in a folder, which is made, private to its owner, when it is not there.
     pub fn open(dir: &Path) -> Result<FsStore> {
         Self::open_remembering(dir, MAX_IDENTITIES)
@@ -67,8 +75,8 @@ impl FsStore {
     /// The store in a folder, remembering at most `max_identities` file identities.
     pub fn open_remembering(dir: &Path, max_identities: usize) -> Result<FsStore> {
         let store = FsStore {
-            dir: dir.to_path_buf(),
             max_identities,
+            ..Self::inspect(dir)
         };
         store.make_dir(&store.models_dir())?;
         Ok(store)
@@ -277,6 +285,33 @@ impl ProfileStore for FsStore {
             doc.recommended.extend(facts.iter().cloned());
             self.write_doc(id, &doc)?;
             Ok(replaced)
+        })
+    }
+
+    fn replace_if_current(
+        &self,
+        id: &ModelId,
+        source: &str,
+        before: &[recipebook::Fact],
+        after: &[recipebook::Fact],
+    ) -> Result<bool> {
+        self.locked(|| {
+            let mut doc = self.read_doc(id)?.unwrap_or_default();
+            if !doc
+                .recommended
+                .iter()
+                .filter(|f| f.source.as_deref() == Some(source))
+                .eq(before)
+            {
+                return Ok(false);
+            }
+            if before != after {
+                doc.recommended
+                    .retain(|f| f.source.as_deref() != Some(source));
+                doc.recommended.extend_from_slice(after);
+                self.write_doc(id, &doc)?;
+            }
+            Ok(true)
         })
     }
 

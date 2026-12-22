@@ -9,6 +9,91 @@ use recipebook::{
 };
 use recipebook_testkit::{dense_facts, id, speed, FakeFiles, MemoryStore};
 
+#[test]
+fn trace_preserves_equal_time_order_and_distinguishes_missing_evidence() {
+    use recipebook::LookupMode;
+    for (first, last) in [(1.0, 2.0), (2.0, 1.0)] {
+        let b = book();
+        let name = FactName::GenerationTokensPerSecond;
+        let trace = |asked: &Conditions| {
+            b.lookup_with(&file(), asked, LookupMode::Cached, Some(name))
+                .unwrap()
+        };
+        let empty = trace(&Conditions::none());
+        assert_eq!((empty.matching.len(), empty.excluded), (0, 0));
+        for value in [first, last] {
+            b.record(&id('a'), &speed(value, "m5", "f16", 10)).unwrap();
+        }
+        let result = trace(&Conditions::none());
+        assert!(result.cached_file);
+        assert_eq!(result.matching.len(), 2);
+        assert_eq!(result.matching.last(), result.profile.get(name));
+        assert_eq!(result.matching[1].value, Value::Float(last));
+        let other = Conditions::none()
+            .with(Condition::Machine, "other")
+            .unwrap();
+        let miss = trace(&other);
+        assert_eq!((miss.matching.len(), miss.excluded), (0, 2));
+    }
+}
+
+#[test]
+fn refresh_bypasses_a_reused_stamp() {
+    use recipebook::LookupMode;
+    let files = FakeFiles::new();
+    let store = MemoryStore::new();
+    let b = Recipebook::new(&files, &store);
+    files.put("/m/a.gguf", &id('a'), dense_facts(2));
+    b.lookup(&file(), &Conditions::none()).unwrap();
+    files.put("/m/a.gguf", &id('b'), dense_facts(3));
+    let lookup = |mode| {
+        b.lookup_with(&file(), &Conditions::none(), mode, None)
+            .unwrap()
+            .profile
+            .id
+    };
+    assert_eq!(lookup(LookupMode::Inspect), id('b'));
+    assert_eq!(lookup(LookupMode::Cached), id('a'));
+    assert_eq!(lookup(LookupMode::Refresh), id('b'));
+    assert_eq!(lookup(LookupMode::Cached), id('b'));
+}
+
+#[test]
+fn a_change_during_the_header_read_publishes_neither_identity_nor_facts() {
+    use recipebook::{FileFacts, FileStamp, ModelFile, ModelId, ProfileStore, Result};
+    use std::path::Path;
+    struct Changing(FakeFiles);
+    impl ModelFile for Changing {
+        fn accepts(&self, path: &Path) -> Result<bool> {
+            self.0.accepts(path)
+        }
+        fn stamp(&self, path: &Path) -> Result<FileStamp> {
+            self.0.stamp(path)
+        }
+        fn identify(&self, path: &Path) -> Result<ModelId> {
+            self.0.identify(path)
+        }
+        fn reader(&self, path: &Path) -> Result<String> {
+            self.0.reader(path)
+        }
+        fn read(&self, path: &Path) -> Result<FileFacts> {
+            self.0.touch("/m/a.gguf");
+            self.0.read(path)
+        }
+    }
+    let files = Changing(FakeFiles::new());
+    files.0.put("/m/a.gguf", &id('a'), dense_facts(2));
+    let stamp = files.stamp(Path::new("/m/a.gguf")).unwrap();
+    let store = MemoryStore::new();
+    let b = Recipebook::new(&files, &store);
+    assert_eq!(
+        b.lookup(&file(), &Conditions::none()).unwrap_err().code(),
+        "unreadable_file"
+    );
+    assert!(store.identity(&stamp).unwrap().is_none());
+    assert!(store.read(&id('a')).unwrap().is_none());
+}
+
 fn book() -> Recipebook<FakeFiles, MemoryStore> {
     let files = FakeFiles::new();
     files.put("/m/a.gguf", &id('a'), dense_facts(36));

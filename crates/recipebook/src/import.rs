@@ -35,6 +35,65 @@ pub struct ProfileImport {
     pub facts: Vec<ProfileFact>,
 }
 
+/// A validated replacement bound to one source and the recommendations reviewed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Replacement {
+    pub(crate) model: ModelId,
+    pub(crate) source: String,
+    pub(crate) before: Vec<Fact>,
+    pub(crate) after: Vec<Fact>,
+}
+
+impl Replacement {
+    /// Model receiving the replacement.
+    pub fn model(&self) -> &ModelId {
+        &self.model
+    }
+
+    /// Only this source will be replaced.
+    pub fn source(&self) -> &str {
+        &self.source
+    }
+
+    /// Earlier recommendations from the source.
+    pub fn before(&self) -> &[Fact] {
+        &self.before
+    }
+
+    /// Validated input that will be installed.
+    pub fn after(&self) -> &[Fact] {
+        &self.after
+    }
+
+    /// New entries without a prior fact under the same conditions.
+    pub fn added(&self) -> impl Iterator<Item = &Fact> {
+        self.after
+            .iter()
+            .filter(|new| !self.before.iter().any(|old| same_key(old, new)))
+    }
+
+    /// Entries being withdrawn.
+    pub fn removed(&self) -> impl Iterator<Item = &Fact> {
+        self.before
+            .iter()
+            .filter(|old| !self.after.iter().any(|new| same_key(old, new)))
+    }
+
+    /// Old and new values, including timestamp changes that affect precedence.
+    pub fn changed(&self) -> impl Iterator<Item = (&Fact, &Fact)> {
+        self.after.iter().filter_map(|new| {
+            self.before
+                .iter()
+                .find(|old| same_key(old, new) && *old != new)
+                .map(|old| (old, new))
+        })
+    }
+}
+
+fn same_key(a: &Fact, b: &Fact) -> bool {
+    a.name == b.name && a.conditions == b.conditions
+}
+
 /// What an import did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Imported {

@@ -121,6 +121,41 @@ fn importing_the_same_profile_twice_leaves_the_same_store() {
 }
 
 #[test]
+fn a_review_binds_the_input_and_source_without_losing_a_measurement() {
+    let (files, store) = setup();
+    let book = Recipebook::new(&files, &store);
+    let p = profile("s", 10, vec![context(8192)]);
+    let first = book.preview_import(&p).unwrap();
+    assert_eq!(first.added().count(), 1);
+    book.apply_import(&first).unwrap();
+    let again = book.preview_import(&p).unwrap();
+    assert_eq!(again.changed().count(), 0);
+    book.apply_import(&again).unwrap();
+    let next = book
+        .preview_import(&profile("s", 11, vec![context(4096)]))
+        .unwrap();
+    let remove = book.preview_import(&profile("s", 12, vec![])).unwrap();
+    assert_eq!(next.changed().count(), 1);
+    assert_eq!(remove.removed().count(), 1);
+    book.record(&id('a'), &speed(41.0, "m5", "f16", 15))
+        .unwrap();
+    book.apply_import(&next).unwrap();
+    assert!(book.apply_import(&remove).is_err());
+    let trace = book
+        .lookup_with(
+            &file(),
+            &Conditions::none(),
+            recipebook::LookupMode::Cached,
+            Some(FactName::TrainedContext),
+        )
+        .unwrap();
+    assert_eq!(trace.matching[0].layer, Layer::File);
+    assert_eq!(trace.matching[1].layer, Layer::Recommended);
+    assert_eq!(trace.matching[1].value, Value::Integer(4096));
+    assert_eq!(store.read_doc_for_test(&id('a')).unwrap().records.len(), 1);
+}
+
+#[test]
 fn an_import_never_touches_the_file_layer_or_the_records() {
     let (files, store) = setup();
     let book = Recipebook::new(&files, &store);

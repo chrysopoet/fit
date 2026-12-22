@@ -106,6 +106,27 @@ pub fn document() -> Json {
                     } } } },
         },
         "outputs": {
+            "explain": { "type": "object", "additionalProperties": false,
+                "required": ["model", "fact", "status", "conditions", "file_cache_type", "cached_file", "excluded", "matching", "precedence", "next"],
+                "properties": {
+                    "model": { "$ref": "#/$defs/model_id" }, "fact": { "$ref": "#/$defs/fact_name" },
+                    "status": { "enum": ["selected", "conditions_unmatched", "missing_metadata"] },
+                    "conditions": { "$ref": "#/$defs/conditions" }, "file_cache_type": { "type": "string" },
+                    "cached_file": { "type": "boolean" }, "excluded": { "type": "integer", "minimum": 0 },
+                    "matching": { "type": "array", "items": { "$ref": "#/$defs/fact" } },
+                    "precedence": { "type": "string" }, "next": { "type": ["string", "null"] }
+                } },
+            "import_preview": { "type": "object", "additionalProperties": false,
+                "required": ["model", "source", "issued_at_ms", "before", "after", "added", "removed", "changed"],
+                "properties": {
+                    "model": { "$ref": "#/$defs/model_id" }, "source": { "type": "string" },
+                    "issued_at_ms": { "type": "integer", "minimum": 0 },
+                    "before": { "type": "array", "items": { "$ref": "#/$defs/fact" } },
+                    "after": { "type": "array", "items": { "$ref": "#/$defs/fact" } },
+                    "added": { "type": "array", "items": { "$ref": "#/$defs/fact" } },
+                    "removed": { "type": "array", "items": { "$ref": "#/$defs/fact" } },
+                    "changed": { "type": "array", "items": { "$ref": "#/$defs/fact" } }
+                } },
             "show": { "type": "object", "required": ["model", "facts"], "additionalProperties": false,
                 "properties": { "model": { "$ref": "#/$defs/model_id" }, "facts": { "type": "array", "items": { "$ref": "#/$defs/fact" } } } },
             "record": { "type": "object", "required": ["model", "record"], "additionalProperties": false,
