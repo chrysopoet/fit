@@ -103,6 +103,80 @@ fn model_id(env: &Env) -> String {
 }
 
 #[test]
+fn inspect_refresh_and_explain_with_portable_fixtures() {
+    let env = Env::new();
+    let output = env.run(&[
+        "show",
+        "model.gguf",
+        "--inspect",
+        "--explain",
+        "cache_bytes_per_token",
+        "--json",
+    ]);
+    assert!(!env.path("store").exists());
+    let report = json(&output.stdout);
+    assert_valid("outputs", "explain", &report);
+    assert_eq!(report["file_cache_type"], "f16");
+    assert_eq!(report["cached_file"], false);
+    assert_eq!(report["matching"][0]["unit"], "bytes");
+    let id = model_id(&env);
+    let name = "generation_tokens_per_second";
+    let trace = |engine| {
+        json(
+            &env.run(&[
+                "show",
+                "--id",
+                &id,
+                "--engine",
+                engine,
+                "--explain",
+                name,
+                "--json",
+            ])
+            .stdout,
+        )
+    };
+    assert_eq!(trace("other")["status"], "missing_metadata");
+    let record = record_json(&id, name, json!(42.0), "m5", 10);
+    assert!(env.run_with_input(&["record"], &record).status.success());
+    let absent = trace("other");
+    assert_valid("outputs", "explain", &absent);
+    assert_eq!(absent["status"], "conditions_unmatched");
+    assert!(absent["next"].as_str().unwrap().contains(&id));
+    assert_eq!(trace("llama.cpp")["matching"][0]["value"], 42.0);
+    let folder = mlx_folder(&env);
+    let original = json(&env.run(&["show", "mlx-model", "--json"]).stdout);
+    fs::write(folder.join("model.safetensors"), [1u8; 64]).unwrap();
+    let refreshed = json(
+        &env.run(&["show", "mlx-model", "--refresh", "--json"])
+            .stdout,
+    );
+    assert_ne!(original["model"], refreshed["model"]);
+}
+
+#[test]
+fn import_preview_refuses_changed_input_and_newer_recommendations() {
+    let env = Env::new();
+    let id = model_id(&env);
+    let input = |n| {
+        profile_json(
+            &id,
+            "publisher",
+            10,
+            json!([{"fact": "trained_context", "value": n}]),
+        )
+    };
+    let preview = env.run_with_input(&["import", "--dry-run", "--json"], &input(100));
+    assert_valid("outputs", "import_preview", &json(&preview.stdout));
+    fs::write(env.path("preview.json"), preview.stdout).unwrap();
+    let apply =
+        |n| env.run_with_input(&["import", "--expect", "preview.json", "--json"], &input(n));
+    assert_eq!(apply(200).status.code(), Some(2));
+    assert!(apply(100).status.success());
+    assert_eq!(apply(100).status.code(), Some(2));
+}
+
+#[test]
 fn show_prints_the_facts_of_a_file_as_text_and_as_json() {
     let env = Env::new();
     let o = env.run(&["show", "model.gguf"]);

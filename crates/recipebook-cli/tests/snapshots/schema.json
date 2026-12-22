@@ -409,6 +409,65 @@
     "error": {
       "$ref": "#/$defs/error"
     },
+    "explain": {
+      "additionalProperties": false,
+      "properties": {
+        "cached_file": {
+          "type": "boolean"
+        },
+        "conditions": {
+          "$ref": "#/$defs/conditions"
+        },
+        "excluded": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fact": {
+          "$ref": "#/$defs/fact_name"
+        },
+        "file_cache_type": {
+          "type": "string"
+        },
+        "matching": {
+          "items": {
+            "$ref": "#/$defs/fact"
+          },
+          "type": "array"
+        },
+        "model": {
+          "$ref": "#/$defs/model_id"
+        },
+        "next": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "precedence": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "selected",
+            "conditions_unmatched",
+            "missing_metadata"
+          ]
+        }
+      },
+      "required": [
+        "model",
+        "fact",
+        "status",
+        "conditions",
+        "file_cache_type",
+        "cached_file",
+        "excluded",
+        "matching",
+        "precedence",
+        "next"
+      ],
+      "type": "object"
+    },
     "import": {
       "additionalProperties": false,
       "properties": {
@@ -432,6 +491,62 @@
         "source",
         "kept",
         "replaced"
+      ],
+      "type": "object"
+    },
+    "import_preview": {
+      "additionalProperties": false,
+      "properties": {
+        "added": {
+          "items": {
+            "$ref": "#/$defs/fact"
+          },
+          "type": "array"
+        },
+        "after": {
+          "items": {
+            "$ref": "#/$defs/fact"
+          },
+          "type": "array"
+        },
+        "before": {
+          "items": {
+            "$ref": "#/$defs/fact"
+          },
+          "type": "array"
+        },
+        "changed": {
+          "items": {
+            "$ref": "#/$defs/fact"
+          },
+          "type": "array"
+        },
+        "issued_at_ms": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "model": {
+          "$ref": "#/$defs/model_id"
+        },
+        "removed": {
+          "items": {
+            "$ref": "#/$defs/fact"
+          },
+          "type": "array"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "source",
+        "issued_at_ms",
+        "before",
+        "after",
+        "added",
+        "removed",
+        "changed"
       ],
       "type": "object"
     },

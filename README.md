@@ -63,6 +63,28 @@ hidden_size = 4096 values (file)
 
 ## Explore further
 
+After the example above, inspect a single answer and try an engine with no matching record.
+
+```sh
+recipebook show model.gguf --inspect --cache-type q8_0 --explain cache_bytes_per_token
+recipebook show --id "$ID" --engine llama.cpp --explain generation_tokens_per_second --json
+recipebook show --id "$ID" --engine other --explain generation_tokens_per_second --json
+recipebook show --id "$ID" --explain generation_tokens_per_second
+```
+
+The file cache estimate uses f16 by default and reports bytes per token. Speed uses tokens per second. Every supplied condition must match the record exactly. File facts apply to all queries. Measurements take priority over recommendations, then file facts. Within one layer the newest time wins, with the last stored entry breaking a tie. The explanation lists the winner last. `conditions_unmatched` means you can drop a filter to inspect available records. `missing_metadata` means there is no candidate for that name.
+
+`--inspect` reads a file or MLX directory without creating or changing the store. A lookup by ID uses stored facts. A normal file lookup reuses a matching path, size and timestamp. Use `recipebook show model.gguf --refresh` after replacing content with the same stamp. This rebuilds derived data and keeps recommendations and measurements for their original IDs. Retry a source that changed during a read once it is stable.
+
+Review a publisher's recommendations before applying them. The second command rechecks both the validated input and the previous recommendations from that source. If either changed, review a new preview.
+
+```sh
+recipebook import --input profile.json --dry-run --json > preview.json
+recipebook import --input profile.json --expect preview.json
+```
+
+Run `cargo test -p recipebook-cli --test cli inspect_refresh_and_explain_with_portable_fixtures` to exercise the condition examples without downloading a model.
+
 - **Commands and formats:** `recipebook --help` lists the commands and the settings. `recipebook schema` prints the input and every JSON output, with the unit and conditions of each fact.
 - **Decisions:** the design is in [`docs/adr/`](docs/adr/), starting with [ADR r3kq](docs/adr/2026-12-03-203009-r3kq-recipebook-facts-about-each-model.md).
 - **Crates:** each part has its own README in [`crates/`](crates/).

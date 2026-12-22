@@ -9,6 +9,30 @@ use crate::import::{Imported, ProfileImport};
 use crate::model::{CacheType, FileFacts, ModelId};
 use crate::port::{ModelFile, ProfileStore};
 
+/// Whether file-derived data can be used or persisted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LookupMode {
+    /// Reuse matching stamps and keep new facts.
+    Cached,
+    /// Read directly from the source without creating or changing store files.
+    Inspect,
+    /// Ignore the stamp cache and replace only derived data.
+    Refresh,
+}
+
+/// The evidence for a named fact, including entries shadowed by a later winner.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Explanation {
+    /// The ordinary compact answer.
+    pub profile: Profile,
+    /// True if the file layer came from the store.
+    pub cached_file: bool,
+    /// Matching facts for the requested name, in tie-breaking order.
+    pub matching: Vec<Fact>,
+    /// Entries with this name that did not satisfy the requested conditions.
+    pub excluded: usize,
+}
+
 /// Which model a call is about.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ModelRef {
@@ -53,28 +77,70 @@ impl<F: ModelFile, S: ProfileStore> Recipebook<F, S> {
     /// A cache type is needed for the cache fact: when none is asked, f16 is used, and the fact
     /// says so in its conditions.
     pub fn lookup(&self, model: &ModelRef, asked: &Conditions) -> Result<Profile> {
-        let (id, doc) = match model {
+        Ok(self
+            .lookup_with(model, asked, LookupMode::Cached, None)?
+            .profile)
+    }
+
+    /// Choose a cache policy and optionally collect evidence for one name.
+    pub fn lookup_with(
+        &self,
+        model: &ModelRef,
+        asked: &Conditions,
+        mode: LookupMode,
+        trace: Option<FactName>,
+    ) -> Result<Explanation> {
+        let (id, doc, cached_file) = match model {
             ModelRef::Id(id) => {
+                if mode == LookupMode::Refresh {
+                    return Err(Error::InvalidInput {
+                        detail: "refresh needs a model path".into(),
+                    });
+                }
                 let doc = self
                     .store
                     .read(id)?
                     .ok_or_else(|| Error::UnknownModel { id: id.to_string() })?;
-                (id.clone(), doc)
+                let cached = doc.file.is_some();
+                (id.clone(), doc, cached)
             }
             ModelRef::File(path) => {
-                let (id, fresh) = self.identify(path)?;
+                let stamp = self.files.stamp(path)?;
+                let known = if mode == LookupMode::Cached {
+                    self.store.identity(&stamp)?
+                } else {
+                    None
+                };
+                let fresh = known.is_none();
+                let id = match known {
+                    Some(id) => id,
+                    None => self.files.identify(path)?,
+                };
                 let mut doc = self.store.read(&id)?.unwrap_or_default();
                 // A file whose stamp is new may have changed in a way its identity does not show,
                 // such as a chat template, so its facts are read again. Facts are derived data:
                 // those another reader kept are read again too, so a newer reader is never
                 // shadowed by what an older one kept.
                 let reader = self.files.reader(path)?;
-                if fresh || doc.file.as_ref().is_none_or(|f| f.reader != reader) {
-                    let file = self.files.read(path)?;
-                    self.store.keep_file(&id, &file)?;
-                    doc.file = Some(file);
+                let cached = !fresh && doc.file.as_ref().is_some_and(|f| f.reader == reader);
+                if !cached {
+                    doc.file = Some(self.files.read(path)?);
                 }
-                (id, doc)
+                if self.files.stamp(path)? != stamp {
+                    return Err(Error::UnreadableFile {
+                        path: path.display().to_string(),
+                        detail: "model changed during lookup. Retry with --refresh".into(),
+                    });
+                }
+                if mode != LookupMode::Inspect && !cached {
+                    if let Some(file) = &doc.file {
+                        self.store.keep_file(&id, file)?;
+                    }
+                    if fresh {
+                        self.store.keep_identity(&stamp, &id)?;
+                    }
+                }
+                (id, doc, cached)
             }
         };
 
@@ -82,6 +148,7 @@ impl<F: ModelFile, S: ProfileStore> Recipebook<F, S> {
         if let Some(file) = &doc.file {
             candidates.extend(file_facts(file, asked.cache_type().unwrap_or_default()));
         }
+        let mut excluded = 0;
         for fact in doc.recommended {
             fact.name.check(&fact.value)?;
             if fact.conditions.answers(asked) {
@@ -89,14 +156,17 @@ impl<F: ModelFile, S: ProfileStore> Recipebook<F, S> {
                     layer: Layer::Recommended,
                     ..fact
                 });
+            } else if trace == Some(fact.name) {
+                excluded += 1;
             }
         }
-        candidates.extend(
-            doc.records
-                .iter()
-                .filter(|r| r.conditions.answers(asked))
-                .map(Record::to_fact),
-        );
+        for record in &doc.records {
+            if record.conditions.answers(asked) {
+                candidates.push(record.to_fact());
+            } else if trace == Some(record.fact) {
+                excluded += 1;
+            }
+        }
 
         let facts = FACTS
             .iter()
@@ -109,7 +179,17 @@ impl<F: ModelFile, S: ProfileStore> Recipebook<F, S> {
                     .cloned()
             })
             .collect();
-        Ok(Profile { id, facts })
+        let mut matching: Vec<_> = candidates
+            .into_iter()
+            .filter(|f| trace == Some(f.name))
+            .collect();
+        matching.sort_by_key(|f| (f.layer, f.measured_at_ms.unwrap_or(0)));
+        Ok(Explanation {
+            profile: Profile { id, facts },
+            cached_file,
+            matching,
+            excluded,
+        })
     }
 
     /// Adds a measured value for a model. The record is checked first, and is never changed after.
@@ -133,20 +213,44 @@ impl<F: ModelFile, S: ProfileStore> Recipebook<F, S> {
         })
     }
 
+    /// Validate and preview a source replacement without changing the model.
+    pub fn preview_import(&self, profile: &ProfileImport) -> Result<crate::Replacement> {
+        let after = profile.validate()?;
+        let doc = self.store.read(&profile.model)?.unwrap_or_default();
+        let before = doc
+            .recommended
+            .into_iter()
+            .filter(|f| f.source.as_ref() == Some(&profile.source))
+            .collect();
+        Ok(crate::Replacement {
+            model: profile.model.clone(),
+            source: profile.source.clone(),
+            before,
+            after,
+        })
+    }
+
+    /// Apply the reviewed values only if the previous source remains unchanged.
+    pub fn apply_import(&self, preview: &crate::Replacement) -> Result<Imported> {
+        if !self.store.replace_if_current(
+            preview.model(),
+            preview.source(),
+            preview.before(),
+            preview.after(),
+        )? {
+            return Err(Error::InvalidInput {
+                detail: "recommendations changed. Preview the import again".into(),
+            });
+        }
+        Ok(Imported {
+            kept: preview.after.len(),
+            replaced: preview.before.len(),
+        })
+    }
+
     /// The models something is kept for.
     pub fn list(&self) -> Result<Vec<ModelId>> {
         self.store.list()
-    }
-
-    /// The identity of a file, and whether it had to be worked out because the file's stamp is new.
-    fn identify(&self, path: &std::path::Path) -> Result<(ModelId, bool)> {
-        let stamp = self.files.stamp(path)?;
-        if let Some(id) = self.store.identity(&stamp)? {
-            return Ok((id, false));
-        }
-        let id = self.files.identify(path)?;
-        self.store.keep_identity(&stamp, &id)?;
-        Ok((id, true))
     }
 }
 

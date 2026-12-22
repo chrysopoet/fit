@@ -63,6 +63,15 @@ enum Command {
 #[derive(Args)]
 #[command(group(ArgGroup::new("model").required(true).args(["file", "id"])))]
 struct ShowArgs {
+    /// Read source facts without creating or changing cache files.
+    #[arg(long, conflicts_with = "refresh")]
+    inspect: bool,
+    /// Rebuild derived data even if the file stamp has not changed.
+    #[arg(long, requires = "file")]
+    refresh: bool,
+    /// Explain a named fact, including matching entries in precedence order.
+    #[arg(long, value_name = "FACT")]
+    explain: Option<String>,
     /// The model: a GGUF file or an MLX folder. Its facts are read from it, and kept for later.
     file: Option<PathBuf>,
     /// A model already known, by the SHA-256 of its file.
@@ -96,6 +105,12 @@ struct ShowArgs {
 
 #[derive(Args)]
 struct ImportArgs {
+    /// Review the replacement. Save the JSON output for --expect.
+    #[arg(long, conflicts_with = "expect")]
+    dry_run: bool,
+    /// Apply only the replacement in a saved JSON preview.
+    #[arg(long, value_name = "PREVIEW")]
+    expect: Option<PathBuf>,
     /// The JSON file to read. Without it, standard input.
     #[arg(long, value_name = "FILE")]
     input: Option<PathBuf>,
@@ -167,7 +182,11 @@ fn out(line: &str) -> Result<(), Failure> {
 fn book(cli: &Cli) -> Result<Recipebook<Formats, FsStore>, Failure> {
     let dir = recipebook_fs::location(cli.store.as_deref(), &|name| std::env::var(name).ok())
         .map_err(|e| Failure::from_core(&e))?;
-    let store = FsStore::open(&dir).map_err(|e| Failure::from_core(&e))?;
+    let store = match &cli.command {
+        Command::Show(args) if args.inspect => FsStore::inspect(&dir),
+        Command::Import(args) if args.dry_run => FsStore::inspect(&dir),
+        _ => FsStore::open(&dir).map_err(|e| Failure::from_core(&e))?,
+    };
     Ok(Recipebook::new(
         Formats::new().with(GgufFiles).with(MlxFiles),
         store,
@@ -225,15 +244,85 @@ fn show(cli: &Cli, args: &ShowArgs) -> Result<(), Failure> {
         (None, Some(id)) => ModelRef::Id(ModelId::parse(id).map_err(|e| Failure::from_core(&e))?),
         (None, None) => return Err(Failure::usage("give a model file or --id")),
     };
-    let profile = book(cli)?
-        .lookup(&model, &conditions)
+    let mode = if args.inspect {
+        recipebook::LookupMode::Inspect
+    } else if args.refresh {
+        recipebook::LookupMode::Refresh
+    } else {
+        recipebook::LookupMode::Cached
+    };
+    let trace = args
+        .explain
+        .as_deref()
+        .map(FactName::parse)
+        .transpose()
         .map_err(|e| Failure::from_core(&e))?;
+    let answer = book(cli)?
+        .lookup_with(&model, &conditions, mode, trace)
+        .map_err(|e| Failure::from_core(&e))?;
+    if let Some(name) = trace {
+        return explain(cli.json, &answer, name, &conditions);
+    }
+    let profile = answer.profile;
     if cli.json {
         out(&profile_json(&profile).to_string())
     } else {
         out(&format!("model {}", profile.id))?;
         profile.facts.iter().try_for_each(|f| out(&fact_line(f)))
     }
+}
+
+fn explain(
+    json: bool,
+    answer: &recipebook::Explanation,
+    name: FactName,
+    asked: &Conditions,
+) -> Result<(), Failure> {
+    let status = if !answer.matching.is_empty() {
+        "selected"
+    } else if answer.excluded > 0 {
+        "conditions_unmatched"
+    } else {
+        "missing_metadata"
+    };
+    let cache = asked.cache_type().unwrap_or_default().name();
+    let id = answer.profile.id.as_str();
+    let next = match status {
+        "selected" => None,
+        "conditions_unmatched" => Some(format!(
+            "recipebook show --id {id} --explain {}",
+            name.key()
+        )),
+        _ => Some("recipebook schema".to_string()),
+    };
+    let rule = "File, recommendation, measurement. Newest time within a layer wins, then last stored entry. Winner appears last.";
+    if json {
+        return out(&json!({
+            "model": id, "fact": name.key(), "status": status, "conditions": conditions_json(asked),
+            "file_cache_type": cache, "cached_file": answer.cached_file, "excluded": answer.excluded,
+            "matching": answer.matching.iter().map(fact_json).collect::<Vec<_>>(), "precedence": rule, "next": next,
+        }).to_string());
+    }
+    out(&format!("model {id}  {}  {status}", name.key()))?;
+    out(&format!(
+        "conditions {}  file cache type {cache}  cached file {}  excluded {}",
+        conditions_json(asked),
+        answer.cached_file,
+        answer.excluded
+    ))?;
+    out(rule)?;
+    for fact in &answer.matching {
+        out(&fact_line(fact))?;
+        out(&format!(
+            "  time_ms {}  source {}",
+            json!(fact.measured_at_ms),
+            json!(fact.source)
+        ))?;
+    }
+    if let Some(command) = next {
+        out(&format!("Try {command}"))?;
+    }
+    Ok(())
 }
 
 fn value_json(value: &Value) -> Json {
@@ -254,18 +343,16 @@ fn conditions_json(conditions: &Conditions) -> Json {
     )
 }
 
+fn fact_json(f: &Fact) -> Json {
+    json!({
+        "fact": f.name.key(), "value": value_json(&f.value), "unit": f.name.spec().unit, "layer": f.layer.name(),
+        "conditions": conditions_json(&f.conditions), "measured_at_ms": f.measured_at_ms,
+        "source": f.source,
+    })
+}
+
 fn profile_json(profile: &Profile) -> Json {
-    let facts: Vec<Json> = profile
-        .facts
-        .iter()
-        .map(|f| {
-            json!({
-                "fact": f.name.key(), "value": value_json(&f.value), "unit": f.name.spec().unit, "layer": f.layer.name(),
-                "conditions": conditions_json(&f.conditions), "measured_at_ms": f.measured_at_ms,
-                "source": f.source,
-            })
-        })
-        .collect();
+    let facts: Vec<Json> = profile.facts.iter().map(fact_json).collect();
     json!({"model": profile.id.as_str(), "facts": facts})
 }
 
@@ -424,11 +511,52 @@ fn import(cli: &Cli, args: &ImportArgs) -> Result<(), Failure> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
-    let profile = recipebook_profile::parse(read_input(&args.input)?.as_bytes(), now)
+    let expected = args
+        .expect
+        .as_ref()
+        .map(|path| {
+            let file = std::fs::File::open(path)
+                .map_err(|e| unreadable(format!("cannot read {}: {e}", path.display())))?;
+            serde_json::from_reader::<_, Json>(file.take(MAX_INPUT_BYTES * 8))
+                .map_err(|e| invalid(format!("invalid preview: {e}")))
+        })
+        .transpose()?;
+    let issued = expected
+        .as_ref()
+        .and_then(|v| v["issued_at_ms"].as_u64())
+        .unwrap_or(now);
+    let profile = recipebook_profile::parse(read_input(&args.input)?.as_bytes(), issued)
         .map_err(|e| Failure::from_core(&e))?;
-    let done = book(cli)?
-        .import(&profile)
-        .map_err(|e| Failure::from_core(&e))?;
+    let book = book(cli)?;
+    let done = if args.dry_run || expected.is_some() {
+        let preview = book.preview_import(&profile).map_err(|e| Failure::from_core(&e))?;
+        let review = json!({
+            "model": preview.model().as_str(), "source": preview.source(), "issued_at_ms": profile.issued_at_ms,
+            "before": preview.before().iter().map(fact_json).collect::<Vec<_>>(),
+            "after": preview.after().iter().map(fact_json).collect::<Vec<_>>(),
+            "added": preview.added().map(fact_json).collect::<Vec<_>>(),
+            "removed": preview.removed().map(fact_json).collect::<Vec<_>>(),
+            "changed": preview.changed().map(|(_, new)| fact_json(new)).collect::<Vec<_>>(),
+        });
+        if args.dry_run {
+            if cli.json {
+                return out(&review.to_string());
+            }
+            out(&format!("{} for {}", preview.source(), preview.model()))?;
+            for f in preview.added() { out(&format!("+ {}", fact_line(f)))?; }
+            for f in preview.removed() { out(&format!("- {}", fact_line(f)))?; }
+            for (old, new) in preview.changed() {
+                out(&format!("{} -> {}", fact_json(old), fact_json(new)))?;
+            }
+            return Ok(());
+        }
+        if expected.as_ref() != Some(&review) {
+            return Err(invalid("input or recommendations changed. Run --dry-run again"));
+        }
+        book.apply_import(&preview)
+    } else {
+        book.import(&profile)
+    }.map_err(|e| Failure::from_core(&e))?;
     if cli.json {
         out(
             &json!({"model": profile.model.as_str(), "source": profile.source,

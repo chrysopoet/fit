@@ -67,6 +67,30 @@ pub trait ProfileStore {
     /// the source were replaced.
     fn replace_recommended(&self, id: &ModelId, source: &str, facts: &[Fact]) -> Result<usize>;
 
+    /// Compare and replace one source. Concurrent stores must hold their write
+    /// lock across both operations. The default is for single-writer stores.
+    fn replace_if_current(
+        &self,
+        id: &ModelId,
+        source: &str,
+        before: &[Fact],
+        after: &[Fact],
+    ) -> Result<bool> {
+        let doc = self.read(id)?.unwrap_or_default();
+        if !doc
+            .recommended
+            .iter()
+            .filter(|f| f.source.as_deref() == Some(source))
+            .eq(before)
+        {
+            return Ok(false);
+        }
+        if before != after {
+            self.replace_recommended(id, source, after)?;
+        }
+        Ok(true)
+    }
+
     /// The models something is kept for, in a fixed order.
     fn list(&self) -> Result<Vec<ModelId>>;
 
@@ -107,6 +131,15 @@ impl<T: ProfileStore + ?Sized> ProfileStore for &T {
     }
     fn replace_recommended(&self, id: &ModelId, source: &str, facts: &[Fact]) -> Result<usize> {
         (**self).replace_recommended(id, source, facts)
+    }
+    fn replace_if_current(
+        &self,
+        id: &ModelId,
+        source: &str,
+        before: &[Fact],
+        after: &[Fact],
+    ) -> Result<bool> {
+        (**self).replace_if_current(id, source, before, after)
     }
     fn list(&self) -> Result<Vec<ModelId>> {
         (**self).list()

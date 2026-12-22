@@ -15,7 +15,7 @@ mod import;
 mod model;
 mod port;
 
-pub use book::{ModelRef, Profile, Recipebook};
+pub use book::{Explanation, LookupMode, ModelRef, Profile, Recipebook};
 pub use chat::{chat_facts, ChatFacts, MAX_TEMPLATE_BYTES};
 pub use error::{Error, Result};
 pub use fact::{
@@ -23,6 +23,6 @@ pub use fact::{
     ValueKind, FACTS, MAX_NUMBER, MAX_TEXT_LEN,
 };
 pub use formats::Formats;
-pub use import::{Imported, ProfileFact, ProfileImport, MAX_IMPORT_FACTS};
+pub use import::{Imported, ProfileFact, ProfileImport, Replacement, MAX_IMPORT_FACTS};
 pub use model::{CacheType, FileFacts, LayerKind, ModelId, ModelStructure, PrefixReuse};
 pub use port::{FileStamp, ModelDoc, ModelFile, ProfileStore};

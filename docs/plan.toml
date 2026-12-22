@@ -31,15 +31,6 @@ design = '''
 Only the bullet on facts kept with their reader has claims. Give the layers, the lookup order, imports, the store and the command claims that name their tests, so a change to any of them shows in the ADR's status.
 '''
 
-[[item]]
-id = "fact-selection"
-horizon = "next"
-title = "Explain why a particular model fact won"
-adr = ["r3kq"]
-design = '''
-Expose an optional trace for a named fact. Show the effective conditions, matching layers, time and tie break and distinguish no matching condition from missing metadata. Test a file value, a recommendation and equally timed records in opposite orders. Keep the ordinary profile compact.
-'''
-
 # --------------------------------------------------------------- later
 
 [[item]]
@@ -112,42 +103,4 @@ title = "A test ties each adapter's reader version to what it reads"
 adr = ["r3kq"]
 design = '''
 A snapshot of the facts each adapter reads from its fixtures, kept with its READER. A change to the facts without a new READER fails the test, so a forgotten bump cannot keep stale facts.
-'''
-
-[[item]]
-id = "profile-preview"
-horizon = "later"
-title = "Preview replacement of a recommended profile"
-adr = ["r3kq"]
-design = '''
-Show source, model identity and added, removed and changed recommendations before import. Bind execution to the prior recommendation and the validated input. Verify idempotent reimport, stale preview refusal and preservation of measured records.
-'''
-
-[[item]]
-id = "cache-refresh"
-horizon = "later"
-title = "Keep cached facts consistent with the identified file"
-adr = ["r3kq", "m9vb"]
-design = '''
-The stamp, identity and facts are obtained separately. Check that the source remains the same across reads before publishing derived data. Offer explicit refresh when a path, size and timestamp are reused. Exercise file replacement mid-read and a changed MLX folder with a fixture reader.
-'''
-
-[[item]]
-id = "inspection-mode"
-horizon = "later"
-title = "Separate inspecting model facts from populating the store"
-after = ["cache-refresh"]
-adr = ["r3kq"]
-design = '''
-File lookup can persist identity and facts. Offer a documented inspection path that works without creating or changing cache files. Expose which facts came from cached data and show how to rebuild derived data without discarding recommendations or measurements.
-'''
-
-[[item]]
-id = "condition-guide"
-horizon = "later"
-title = "Demonstrate exact lookup and missing fact recovery"
-after = ["fact-selection"]
-adr = ["r3kq", "t6fn"]
-design = '''
-Provide runnable examples for a model path and ID, a cache type, an engine-specific measured value and a missing condition. Explain default f16, units, precedence and a next command derived from the actual query. Verify examples with a small portable fixture and JSON schema.
 '''
