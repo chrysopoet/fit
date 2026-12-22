@@ -23,6 +23,15 @@
 # --------------------------------------------------------------- next
 
 [[item]]
+id = "effective-context-probe"
+horizon = "next"
+title = "The probe for effective context"
+adr = ["r3kq"]
+design = '''
+Defined by the product that measures it, not here. The ADR only says how its result is stored.
+'''
+
+[[item]]
 id = "r3kq-claims"
 horizon = "next"
 title = "Every decision of ADR r3kq has a claim and a check"
@@ -43,21 +52,12 @@ A user can copy a profile file. Decided when a source of recommendations exists.
 '''
 
 [[item]]
-id = "effective-context-probe"
+id = "reader-version-pinned-to-output"
 horizon = "later"
-title = "The probe for effective context"
+title = "A test ties each adapter's reader version to what it reads"
 adr = ["r3kq"]
 design = '''
-Defined by the product that measures it, not here. The ADR only says how its result is stored.
-'''
-
-[[item]]
-id = "quantized-mlx-caches"
-horizon = "later"
-title = "Quantized MLX caches: their cache types and sizes"
-adr = ["m9vb"]
-design = '''
-Decided with the first product that runs one, with the sizes checked against MLX.
+A snapshot of the facts each adapter reads from its fixtures, kept with its READER. A change to the facts without a new READER fails the test, so a forgotten bump cannot keep stale facts.
 '''
 
 [[item]]
@@ -67,15 +67,6 @@ title = "Cache facts for sliding-window models, and for hybrid shapes other than
 adr = ["m9vb"]
 design = '''
 Such a model, a GGUF file or an MLX folder, has no layers, so its cache fact is absent. A rule for each shape is checked against the engine that runs it, as the dense and gated-delta-network rules are.
-'''
-
-[[item]]
-id = "embedding-models-in-mlx"
-horizon = "later"
-title = "Whether an MLX folder says that a model is an embedding model"
-adr = ["t6fn"]
-design = '''
-Decided when one is checked.
 '''
 
 [[item]]
@@ -97,10 +88,19 @@ Defined by the product that collects recommendations.
 '''
 
 [[item]]
-id = "reader-version-pinned-to-output"
+id = "quantized-mlx-caches"
 horizon = "later"
-title = "A test ties each adapter's reader version to what it reads"
-adr = ["r3kq"]
+title = "Quantized MLX caches: their cache types and sizes"
+adr = ["m9vb"]
 design = '''
-A snapshot of the facts each adapter reads from its fixtures, kept with its READER. A change to the facts without a new READER fails the test, so a forgotten bump cannot keep stale facts.
+Decided with the first product that runs one, with the sizes checked against MLX.
+'''
+
+[[item]]
+id = "embedding-models-in-mlx"
+horizon = "later"
+title = "Whether an MLX folder says that a model is an embedding model"
+adr = ["t6fn"]
+design = '''
+Decided when one is checked.
 '''
