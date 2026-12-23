@@ -104,3 +104,11 @@ adr = ["t6fn"]
 design = '''
 Decided when one is checked.
 '''
+
+[[item]]
+id = "compounder-resources"
+horizon = "later"
+title = "Provide model facts for evidence budgeting"
+design = '''
+Expose versioned context limits and supported request formats when known. Correlate profile identity with measured request outcomes. Verify unknown limits remain unknown and profile data never selects a plan. Exercise this optional adapter with a fixture for the Chrysopoet compounder-resources comparison.
+'''
