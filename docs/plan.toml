@@ -112,3 +112,12 @@ title = "Provide model facts for evidence budgeting"
 design = '''
 Expose versioned context limits and supported request formats when known. Correlate profile identity with measured request outcomes. Verify unknown limits remain unknown and profile data never selects a plan. Exercise this optional adapter with a fixture for the Chrysopoet compounder-resources comparison.
 '''
+
+[[item]]
+id = "recommended-catalog"
+horizon = "later"
+title = "Verify provenance before importing a profile"
+after = ["profile-signatures"]
+design = '''
+Test a signed catalog against the model digest. Reject stale or mismatched facts and keep recommendations separate from measured overrides. Wait for a decision on the collector owner.
+'''
