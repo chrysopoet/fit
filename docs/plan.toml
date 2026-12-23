@@ -43,6 +43,22 @@ Only the bullet on facts kept with their reader has claims. Give the layers, the
 # --------------------------------------------------------------- later
 
 [[item]]
+id = "compounder-resources"
+horizon = "later"
+title = "Provide model facts for evidence budgeting"
+design = '''
+Expose versioned context limits and supported request formats when known. Correlate profile identity with measured request outcomes. Verify unknown limits remain unknown and profile data never selects a plan. Exercise this optional adapter with a fixture for the Chrysopoet compounder-resources comparison.
+'''
+
+[[item]]
+id = "calibration-key"
+horizon = "later"
+title = "Match calibration records to the effective inference configuration"
+design = '''
+Supply model identity, runtime build, tokenizer and template, effective context and cache layout with provenance. Change each field independently while retaining the same display name. Consumers must reject stale calibration and identify the missing field. Keep machine and load conditions supplied by the caller.
+'''
+
+[[item]]
 id = "loaded-tensors"
 horizon = "later"
 title = "Separate stored model size from the weights a runtime actually loads"
@@ -111,14 +127,6 @@ title = "Whether an MLX folder says that a model is an embedding model"
 adr = ["t6fn"]
 design = '''
 Decided when one is checked.
-'''
-
-[[item]]
-id = "compounder-resources"
-horizon = "later"
-title = "Provide model facts for evidence budgeting"
-design = '''
-Expose versioned context limits and supported request formats when known. Correlate profile identity with measured request outcomes. Verify unknown limits remain unknown and profile data never selects a plan. Exercise this optional adapter with a fixture for the Chrysopoet compounder-resources comparison.
 '''
 
 [[item]]
