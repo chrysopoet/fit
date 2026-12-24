@@ -23,15 +23,6 @@
 # --------------------------------------------------------------- next
 
 [[item]]
-id = "effective-context-probe"
-horizon = "next"
-title = "The probe for effective context"
-adr = ["r3kq"]
-design = '''
-Defined by the product that measures it, not here. The ADR only says how its result is stored.
-'''
-
-[[item]]
 id = "r3kq-claims"
 horizon = "next"
 title = "Every decision of ADR r3kq has a claim and a check"
@@ -41,6 +32,15 @@ Only the bullet on facts kept with their reader has claims. Give the layers, the
 '''
 
 # --------------------------------------------------------------- later
+
+[[item]]
+id = "effective-context-probe"
+horizon = "later"
+title = "The probe for effective context"
+adr = ["r3kq"]
+design = '''
+Defined by the product that measures it, not here. The ADR only says how its result is stored.
+'''
 
 [[item]]
 id = "compounder-resources"
