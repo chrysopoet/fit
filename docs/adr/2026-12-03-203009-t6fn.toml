@@ -1,2 +1,2 @@
 area = "data"
-needs = ["r3kq", "m9vb"]
+needs = ["chrysopoet/recipebook/r3kq", "chrysopoet/recipebook/m9vb"]

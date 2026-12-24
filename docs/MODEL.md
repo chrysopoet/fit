@@ -11,8 +11,8 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 
 ## Goals
 
-- **Current** · `reader-coverage` Make every model fact lookup rule independently verifiable
-  - [ ] `zq5g/c1` Layering, lookup order, import, storage and command behavior each have a claim linked to a passing check.
+- **Current** · `chrysopoet/recipebook/reader-coverage` Make every model fact lookup rule independently verifiable
+  - [ ] `chrysopoet/recipebook/zq5g/c1` Layering, lookup order, import, storage and command behavior each have a claim linked to a passing check.
 
 ## Plan
 
@@ -42,11 +42,11 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 
 ## Decisions
 
-- [`m9vb` MLX model folders and the formats they read](adr/2026-12-03-203009-m9vb-mlx-model-folders-and-the-formats-they-read.md#decision)
+- [`chrysopoet/recipebook/m9vb` MLX model folders and the formats they read](adr/2026-12-03-203009-m9vb-mlx-model-folders-and-the-formats-they-read.md#decision)
   > ### Identity of a folder
-- [`r3kq` recipebook: facts about each model](adr/2026-12-03-203009-r3kq-recipebook-facts-about-each-model.md#decision)
+- [`chrysopoet/recipebook/r3kq` recipebook: facts about each model](adr/2026-12-03-203009-r3kq-recipebook-facts-about-each-model.md#decision)
   > **Stage:** incubating.
-- [`t6fn` Chat-template, embedding, vocabulary and hidden-size facts](adr/2026-12-03-203009-t6fn-chat-template-embedding-vocabulary-and-hidden-size-facts.md#decision)
+- [`chrysopoet/recipebook/t6fn` Chat-template, embedding, vocabulary and hidden-size facts](adr/2026-12-03-203009-t6fn-chat-template-embedding-vocabulary-and-hidden-size-facts.md#decision)
   > ### Template and embedding facts
-- [`zq5g` Make every model fact lookup rule independently verifiable](adr/2026-12-24-201728-zq5g-make-every-model-fact-lookup-rule-independently-verifiable.md#decision)
+- [`chrysopoet/recipebook/zq5g` Make every model fact lookup rule independently verifiable](adr/2026-12-24-201728-zq5g-make-every-model-fact-lookup-rule-independently-verifiable.md#decision)
   > Map each reader decision to an observable result and regression check.
