@@ -18,22 +18,22 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 
 ### Next
 
-- `r3kq-claims` Every decision of ADR r3kq has a claim and a check · ready
+- `chrysopoet/recipebook/r3kq-claims` Every decision of ADR r3kq has a claim and a check · ready
 
 ### Later
 
-- `effective-context-probe` The probe for effective context
-- `compounder-resources` Provide model facts for evidence budgeting
-- `calibration-key` Match calibration records to the effective inference configuration
-- `loaded-tensors` Separate stored model size from the weights a runtime actually loads
-- `sharing-profiles` Whether a command imports a recommended profile, and how a downloaded one is checked
-- `reader-version-pinned-to-output` A test ties each adapter's reader version to what it reads
-- `sliding-window-and-other-hybrid-caches` Cache facts for sliding-window models, and for hybrid shapes other than gated delta networks
-- `more-chat-template-phrases` More phrases for a template that says the same in other words
-- `profile-signatures` A signature scheme for profiles that travel
-- `quantized-mlx-caches` Quantized MLX caches: their cache types and sizes
-- `embedding-models-in-mlx` Whether an MLX folder says that a model is an embedding model
-- `recommended-catalog` Verify provenance before importing a profile · after `profile-signatures`
+- `chrysopoet/recipebook/effective-context-probe` The probe for effective context
+- `chrysopoet/recipebook/compounder-resources` Provide model facts for evidence budgeting
+- `chrysopoet/recipebook/calibration-key` Match calibration records to the effective inference configuration
+- `chrysopoet/recipebook/loaded-tensors` Separate stored model size from the weights a runtime actually loads
+- `chrysopoet/recipebook/sharing-profiles` Whether a command imports a recommended profile, and how a downloaded one is checked
+- `chrysopoet/recipebook/reader-version-pinned-to-output` A test ties each adapter's reader version to what it reads
+- `chrysopoet/recipebook/sliding-window-and-other-hybrid-caches` Cache facts for sliding-window models, and for hybrid shapes other than gated delta networks
+- `chrysopoet/recipebook/more-chat-template-phrases` More phrases for a template that says the same in other words
+- `chrysopoet/recipebook/profile-signatures` A signature scheme for profiles that travel
+- `chrysopoet/recipebook/quantized-mlx-caches` Quantized MLX caches: their cache types and sizes
+- `chrysopoet/recipebook/embedding-models-in-mlx` Whether an MLX folder says that a model is an embedding model
+- `chrysopoet/recipebook/recommended-catalog` Verify provenance before importing a profile · after `chrysopoet/recipebook/profile-signatures`
 
 ## Open questions
 

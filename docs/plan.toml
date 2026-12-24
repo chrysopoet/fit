@@ -1,3 +1,5 @@
+namespace = "chrysopoet/recipebook"
+
 # What is left to do. Work, not decisions and not current state: the decisions are in docs/adr/,
 # what is built is in the README.
 #
@@ -28,7 +30,7 @@ adr = "zq5g"
 # --------------------------------------------------------------- next
 
 [[item]]
-id = "r3kq-claims"
+id = "chrysopoet/recipebook/r3kq-claims"
 horizon = "next"
 title = "Every decision of ADR r3kq has a claim and a check"
 adr = ["r3kq"]
@@ -40,7 +42,7 @@ Only the bullet on facts kept with their reader has claims. Give the layers, the
 # --------------------------------------------------------------- later
 
 [[item]]
-id = "effective-context-probe"
+id = "chrysopoet/recipebook/effective-context-probe"
 horizon = "later"
 title = "The probe for effective context"
 adr = ["r3kq"]
@@ -49,7 +51,7 @@ Defined by the product that measures it, not here. The ADR only says how its res
 '''
 
 [[item]]
-id = "compounder-resources"
+id = "chrysopoet/recipebook/compounder-resources"
 horizon = "later"
 title = "Provide model facts for evidence budgeting"
 design = '''
@@ -57,7 +59,7 @@ Expose versioned context limits and supported request formats when known. Correl
 '''
 
 [[item]]
-id = "calibration-key"
+id = "chrysopoet/recipebook/calibration-key"
 horizon = "later"
 title = "Match calibration records to the effective inference configuration"
 design = '''
@@ -65,7 +67,7 @@ Supply model identity, runtime build, tokenizer and template, effective context 
 '''
 
 [[item]]
-id = "loaded-tensors"
+id = "chrysopoet/recipebook/loaded-tensors"
 horizon = "later"
 title = "Separate stored model size from the weights a runtime actually loads"
 design = '''
@@ -73,7 +75,7 @@ Use fixtures with optional prediction heads, shared tensors and an unknown engin
 '''
 
 [[item]]
-id = "sharing-profiles"
+id = "chrysopoet/recipebook/sharing-profiles"
 horizon = "later"
 title = "Whether a command imports a recommended profile, and how a downloaded one is checked"
 adr = ["r3kq"]
@@ -82,7 +84,7 @@ A user can copy a profile file. Decided when a source of recommendations exists.
 '''
 
 [[item]]
-id = "reader-version-pinned-to-output"
+id = "chrysopoet/recipebook/reader-version-pinned-to-output"
 horizon = "later"
 title = "A test ties each adapter's reader version to what it reads"
 adr = ["r3kq"]
@@ -91,7 +93,7 @@ A snapshot of the facts each adapter reads from its fixtures, kept with its READ
 '''
 
 [[item]]
-id = "sliding-window-and-other-hybrid-caches"
+id = "chrysopoet/recipebook/sliding-window-and-other-hybrid-caches"
 horizon = "later"
 title = "Cache facts for sliding-window models, and for hybrid shapes other than gated delta networks"
 adr = ["m9vb"]
@@ -100,7 +102,7 @@ Such a model, a GGUF file or an MLX folder, has no layers, so its cache fact is 
 '''
 
 [[item]]
-id = "more-chat-template-phrases"
+id = "chrysopoet/recipebook/more-chat-template-phrases"
 horizon = "later"
 title = "More phrases for a template that says the same in other words"
 adr = ["t6fn"]
@@ -109,7 +111,7 @@ Added when a real model needs them, with the template as a test.
 '''
 
 [[item]]
-id = "profile-signatures"
+id = "chrysopoet/recipebook/profile-signatures"
 horizon = "later"
 title = "A signature scheme for profiles that travel"
 adr = ["r3kq"]
@@ -118,7 +120,7 @@ Defined by the product that collects recommendations.
 '''
 
 [[item]]
-id = "quantized-mlx-caches"
+id = "chrysopoet/recipebook/quantized-mlx-caches"
 horizon = "later"
 title = "Quantized MLX caches: their cache types and sizes"
 adr = ["m9vb"]
@@ -127,7 +129,7 @@ Decided with the first product that runs one, with the sizes checked against MLX
 '''
 
 [[item]]
-id = "embedding-models-in-mlx"
+id = "chrysopoet/recipebook/embedding-models-in-mlx"
 horizon = "later"
 title = "Whether an MLX folder says that a model is an embedding model"
 adr = ["t6fn"]
@@ -136,10 +138,10 @@ Decided when one is checked.
 '''
 
 [[item]]
-id = "recommended-catalog"
+id = "chrysopoet/recipebook/recommended-catalog"
 horizon = "later"
 title = "Verify provenance before importing a profile"
-after = ["profile-signatures"]
+after = ["chrysopoet/recipebook/profile-signatures"]
 design = '''
 Test a signed catalog against the model digest. Reject stale or mismatched facts and keep recommendations separate from measured overrides. Wait for a decision on the collector owner.
 '''
