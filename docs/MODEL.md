@@ -47,3 +47,5 @@ No goal recorded.
   > **Stage:** incubating.
 - [`t6fn` Chat-template, embedding, vocabulary and hidden-size facts](adr/2026-12-03-203009-t6fn-chat-template-embedding-vocabulary-and-hidden-size-facts.md#decision)
   > ### Template and embedding facts
+- [`zq5g` Make every model fact lookup rule independently verifiable](adr/2026-12-24-201728-zq5g-make-every-model-fact-lookup-rule-independently-verifiable.md#decision)
+  > Map each reader decision to an observable result and regression check.
