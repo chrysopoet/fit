@@ -1,4 +1,4 @@
-# ADR t6fn: Chat-template, embedding, vocabulary and hidden-size facts
+# ADR chrysopoet/recipebook/t6fn: Chat-template, embedding, vocabulary and hidden-size facts
 
 ## Context
 

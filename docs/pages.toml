@@ -1,6 +1,6 @@
 [["docs/adr/2026-12-03-203009-m9vb-mlx-model-folders-and-the-formats-they-read.md"]]
 heading = """
-# ADR m9vb: MLX model folders and the formats they read
+# ADR chrysopoet/recipebook/m9vb: MLX model folders and the formats they read
 """
 body = """
 
@@ -114,7 +114,7 @@ body = """
 
 [["docs/adr/2026-12-03-203009-r3kq-recipebook-facts-about-each-model.md"]]
 heading = """
-# ADR r3kq: recipebook: facts about each model
+# ADR chrysopoet/recipebook/r3kq: recipebook: facts about each model
 """
 body = """
 
@@ -325,7 +325,7 @@ body = """
 
 [["docs/adr/2026-12-03-203009-t6fn-chat-template-embedding-vocabulary-and-hidden-size-facts.md"]]
 heading = """
-# ADR t6fn: Chat-template, embedding, vocabulary and hidden-size facts
+# ADR chrysopoet/recipebook/t6fn: Chat-template, embedding, vocabulary and hidden-size facts
 """
 body = """
 
@@ -440,7 +440,7 @@ body = """
 
 [["docs/adr/2026-12-24-201728-zq5g-make-every-model-fact-lookup-rule-independently-verifiable.md"]]
 heading = """
-# ADR zq5g: Make every model fact lookup rule independently verifiable
+# ADR chrysopoet/recipebook/zq5g: Make every model fact lookup rule independently verifiable
 """
 body = """
 

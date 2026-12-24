@@ -1,4 +1,4 @@
-# ADR zq5g: Make every model fact lookup rule independently verifiable
+# ADR chrysopoet/recipebook/zq5g: Make every model fact lookup rule independently verifiable
 
 ## Context
 
