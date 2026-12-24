@@ -20,6 +20,11 @@
 
 # ---- goals
 
+[[goal]]
+id = "reader-coverage"
+title = "Make every model fact lookup rule independently verifiable"
+adr = "zq5g"
+
 # --------------------------------------------------------------- next
 
 [[item]]
@@ -27,6 +32,7 @@ id = "r3kq-claims"
 horizon = "next"
 title = "Every decision of ADR r3kq has a claim and a check"
 adr = ["r3kq"]
+delivers = ["zq5g/c1"]
 design = '''
 Only the bullet on facts kept with their reader has claims. Give the layers, the lookup order, imports, the store and the command claims that name their tests, so a change to any of them shows in the ADR's status.
 '''

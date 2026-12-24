@@ -1,0 +1,5 @@
+area = "quality"
+
+[[claim]]
+id = "c1"
+text = "Layering, lookup order, import, storage and command behavior each have a claim linked to a passing check."
