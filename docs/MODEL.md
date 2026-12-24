@@ -11,7 +11,8 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 
 ## Goals
 
-No goal recorded.
+- **Current** · `reader-coverage` Make every model fact lookup rule independently verifiable
+  - [ ] `zq5g/c1` Layering, lookup order, import, storage and command behavior each have a claim linked to a passing check.
 
 ## Plan
 
