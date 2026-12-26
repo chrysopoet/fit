@@ -6,7 +6,7 @@ The work on “Every decision of ADR r3kq has a claim and a check” needs a cle
 
 ## Decision
 
-Map each reader decision to an observable result and regression check.
+Use the command import and withdrawal test as the end-to-end check of persistent lookup and fallback. Keep independent checks on r3kq for each layer, identity, matching order, import replacement, folder storage, library boundary and command contract. Verify both decisions together so one passing command cannot stand in for the individual rules.
 
 ## Consequences
 
