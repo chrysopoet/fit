@@ -11,14 +11,9 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 
 ## Goals
 
-- **Current** · `chrysopoet/recipebook/reader-coverage` Make every model fact lookup rule independently verifiable
-  - [ ] `chrysopoet/recipebook/zq5g/c1` Layering, lookup order, import, storage and command behavior each have a claim linked to a passing check.
+No goal recorded.
 
 ## Plan
-
-### Next
-
-- `chrysopoet/recipebook/r3kq-claims` Every decision of ADR r3kq has a claim and a check · ready
 
 ### Later
 
