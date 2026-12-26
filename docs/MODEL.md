@@ -11,14 +11,9 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 
 ## Goals
 
-- **Current** · `chrysopoet/recipebook/reader-coverage` Make every model fact lookup rule independently verifiable
-  - [ ] `chrysopoet/recipebook/zq5g/c1` Layering, lookup order, import, storage and command behavior each have a claim linked to a passing check.
+No goal recorded.
 
 ## Plan
-
-### Next
-
-- `chrysopoet/recipebook/r3kq-claims` Every decision of ADR r3kq has a claim and a check · ready
 
 ### Later
 
@@ -49,4 +44,4 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 - [`chrysopoet/recipebook/t6fn` Chat-template, embedding, vocabulary and hidden-size facts](adr/2026-12-03-203009-t6fn-chat-template-embedding-vocabulary-and-hidden-size-facts.md#decision)
   > ### Template and embedding facts
 - [`chrysopoet/recipebook/zq5g` Make every model fact lookup rule independently verifiable](adr/2026-12-24-201728-zq5g-make-every-model-fact-lookup-rule-independently-verifiable.md#decision)
-  > Map each reader decision to an observable result and regression check.
+  > Use the command import and withdrawal test as the end-to-end check of persistent lookup and fallback. Keep independent checks on r3kq for each layer, identity, matching order, import replacement, folder storage, library boundary and command…

@@ -22,22 +22,7 @@ namespace = "chrysopoet/recipebook"
 
 # ---- goals
 
-[[goal]]
-id = "chrysopoet/recipebook/reader-coverage"
-title = "Make every model fact lookup rule independently verifiable"
-adr = "chrysopoet/recipebook/zq5g"
-
 # --------------------------------------------------------------- next
-
-[[item]]
-id = "chrysopoet/recipebook/r3kq-claims"
-horizon = "next"
-title = "Every decision of ADR r3kq has a claim and a check"
-adr = ["chrysopoet/recipebook/r3kq"]
-delivers = ["chrysopoet/recipebook/zq5g/c1"]
-design = '''
-Only the bullet on facts kept with their reader has claims. Give the layers, the lookup order, imports, the store and the command claims that name their tests, so a change to any of them shows in the ADR's status.
-'''
 
 # --------------------------------------------------------------- later
 
