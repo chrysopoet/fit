@@ -21,7 +21,6 @@ No goal recorded.
 - `chrysopoet/recipebook/sharing-profiles` Whether a command imports a recommended profile, and how a downloaded one is checked
 - `chrysopoet/recipebook/more-chat-template-phrases` More phrases for a template that says the same in other words
 - `chrysopoet/recipebook/profile-signatures` A signature scheme for profiles that travel
-- `chrysopoet/recipebook/quantized-mlx-caches` Quantized MLX caches: their cache types and sizes
 - `chrysopoet/recipebook/recommended-catalog` Verify provenance before importing a profile · after `chrysopoet/recipebook/profile-signatures`
 
 ## Open questions
