@@ -36,14 +36,6 @@ Defined by the product that measures it, not here. The ADR only says how its res
 '''
 
 [[item]]
-id = "chrysopoet/recipebook/calibration-key"
-horizon = "later"
-title = "Match calibration records to the effective inference configuration"
-design = '''
-Supply model identity, runtime build, tokenizer and template, effective context and cache layout with provenance. Change each field independently while retaining the same display name. Consumers must reject stale calibration and identify the missing field. Keep machine and load conditions supplied by the caller.
-'''
-
-[[item]]
 id = "chrysopoet/recipebook/loaded-tensors"
 horizon = "later"
 title = "Separate stored model size from the weights a runtime actually loads"
