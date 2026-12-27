@@ -191,6 +191,18 @@ impl ModelStructure {
     /// hold for this cache type, when a layer has a sliding window (its cache does not grow with
     /// the context), or when the values do not fill whole blocks.
     pub fn cache_bytes_per_token(&self, cache: CacheType) -> Option<u64> {
+        self.cache_bytes_for_slots(cache, 1, None)
+    }
+
+    /// KV payload bytes for the engine's allocated slots per full and sliding layer.
+    /// The caller supplies the sliding allocation (including padding and batch headroom)
+    /// when needed. The attention window alone does not determine that allocation.
+    pub fn cache_bytes_for_slots(
+        &self,
+        cache: CacheType,
+        full: u64,
+        sliding: Option<u64>,
+    ) -> Option<u64> {
         if !self.cache_types.contains(&cache) {
             return None;
         }
@@ -203,12 +215,10 @@ impl ModelStructure {
                 window,
             } = layer
             {
-                if window.is_some() {
-                    return None;
-                }
+                let slots = if window.is_some() { sliding? } else { full };
                 let keys = cache.bytes_of(kv_heads.checked_mul(*key_length)?)?;
                 let values = cache.bytes_of(kv_heads.checked_mul(*value_length)?)?;
-                total = total.checked_add(keys)?.checked_add(values)?;
+                total = total.checked_add(keys.checked_add(values)?.checked_mul(slots)?)?;
             }
         }
         Some(total)
@@ -237,9 +247,20 @@ impl ModelStructure {
         any.then_some(total)
     }
 
-    /// How a prefix is reused. Absent when the layers are unknown.
+    /// How a prefix is reused. A sliding cache cannot promise an arbitrary dense prefix.
     pub fn prefix_reuse(&self) -> Option<PrefixReuse> {
         let layers = self.layers.as_ref()?;
+        if layers.iter().any(|l| {
+            matches!(
+                l,
+                LayerKind::Attention {
+                    window: Some(_),
+                    ..
+                }
+            )
+        }) {
+            return None;
+        }
         if layers
             .iter()
             .any(|l| matches!(l, LayerKind::Recurrent { .. }))

@@ -166,7 +166,7 @@ A later layer overrides an earlier one for the same fact. Each value says which 
 | Fact | Layer it first comes from |
 |---|---|
 | File size, architecture, mixture of experts or not, context length the model was trained for, licence | file |
-| `cache_bytes_per_token` for a cache type, counting only the layers that keep a cache | file |
+| `cache_bytes_per_token` for a cache type, when cache growth is linear, counting only the layers that keep a cache | file |
 | Recurrent state size, for models with recurrent layers | file |
 | `prefix_reuse`: dense, or hybrid with checkpoints | file |
 | Speeds: generation and prompt reading, at a stated depth | measured |
@@ -241,7 +241,7 @@ Named under organisation ADR kftc.
 - **Plain files, versioned.** One JSON file for each model, named by its SHA-256, holding its recommended values and its records. The file carries a format version, and an unknown version is refused, not guessed. The format is described by the `schema` command.
 - **The files are readable by their owner only,** on systems that have such a mode. No secret is stored, and `record` stores no command line.
 - **Hashing a large file is slow,** so the SHA-256 of a file is kept with its size and modification time and reused while they are unchanged.
-- **The facts read from a file are derived data, kept with what read them.** Each `ModelFile` adapter names its reader and a version (`gguf/1`, `mlx/1`), raised with any change to what it reads. A lookup by file reads the header again when the stamp is new or when the kept facts name another reader, so a reader that learns more is never shadowed by what an older one kept. Facts kept before readers were recorded have none, and are read again. A header read is cheap; the SHA-256, the costly part, depends only on the bytes and is not redone. The store's format version stays a refusal: a model's file also holds its records and recommended facts, which are source data and are never dropped to rebuild.
+- **The facts read from a file are derived data, kept with what read them.** Each `ModelFile` adapter names its reader and a version (`gguf/2`, `mlx/1`), raised with any change to what it reads. A lookup by file reads the header again when the stamp is new or when the kept facts name another reader, so a reader that learns more is never shadowed by what an older one kept. Facts kept before readers were recorded have none, and are read again. A header read is cheap; the SHA-256, the costly part, depends only on the bytes and is not redone. The store's format version stays a refusal: a model's file also holds its records and recommended facts, which are source data and are never dropped to rebuild.
 
 ### Untrusted input
 
@@ -254,6 +254,7 @@ Named under organisation ADR kftc.
 Set before the work, as organisation 0007-product-development.md requires.
 
 - **Behaviour:**
+  - For Gemma 4 GGUF without shared KV, the explicit sliding pattern selects windowed or full head widths. `ModelStructure::cache_bytes_for_slots` uses separate engine capacities. Neither constant bytes per token nor dense prefix reuse follows from this layout. Compare both payloads independently with the runtime (see [the check](../../measurements/window/README.md)).
   - Header facts for the four models already measured (a dense model and hybrid models with recurrent layers) match, to the byte, the cache and recurrent buffers that llama.cpp logs for the same file and cache type.
   - Contract tests, one set for each port, pass for every adapter and for the fake. The store contract includes replacing one source's facts and leaving the others, in one write.
   - A recorded value is chosen by the rule above: the newest matching record wins, an older one stays, and a record with a missing condition is refused.

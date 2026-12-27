@@ -43,6 +43,7 @@ scratch buffers and resident memory require separate evidence.
 - **Facts kept by another reader** are read again too. `FileFacts::reader` names the adapter's reader and its version, and `ModelFile::reader` names the one a read would use, without reading. Facts kept before readers were recorded have an empty reader, which matches none.
 - **The facts and conditions** are one table each (`FACTS`, `Condition::ALL`) in `src/fact.rs`. Names, units, kinds and the conditions a record needs are read from them, and `recipebook schema` prints them.
 - **The cache's bytes per token** are worked out from the layers: both keys and values, over the layers with a cache, in the cache type asked (f16 when none is). A sliding window, an unknown architecture, a partial block, or a cache type the format's figures do not hold for (`ModelStructure::cache_types`) gives no fact.
+- **Allocated KV bytes** come from `ModelStructure::cache_bytes_for_slots`. Give the engine's full slot capacity and, for sliding attention, its sliding slot capacity including padding. This excludes recurrent state and other runtime buffers.
 - **Errors** are `Error` variants with a constant `code()`; the codes come from one table. Messages carry detail and name no flag or command.
 
 ## Example
