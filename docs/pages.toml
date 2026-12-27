@@ -374,7 +374,7 @@ Five facts, all flags, of the file layer:
 | `thinking_switch` | the template mentions `enable_thinking` |
 | `tool_calling` | the template mentions `tools` |
 | `roles_alternate` | the template calls `raise_exception` and its text says, in any letter case, that roles `must alternate` |
-| `system_first` | the template calls `raise_exception` and its text says, in any letter case, that a system message `must be at the beginning` |
+| `system_first` | the template calls `raise_exception` and its text says, in any letter case, that a system message `must be at the beginning` or `system message can only be the first message` |
 | `embedding_model` | the file states a pooling type |
 
 - **They are what the template says,** found by searching its text. A template that does the same in other words is not detected. A recommended profile can override a flag, as any fact of the file.
