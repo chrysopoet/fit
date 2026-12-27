@@ -36,14 +36,6 @@ Defined by the product that measures it, not here. The ADR only says how its res
 '''
 
 [[item]]
-id = "chrysopoet/recipebook/compounder-resources"
-horizon = "later"
-title = "Provide model facts for evidence budgeting"
-design = '''
-Expose versioned context limits and supported request formats when known. Correlate profile identity with measured request outcomes. Verify unknown limits remain unknown and profile data never selects a plan. Exercise this optional adapter with a fixture for the Chrysopoet compounder-resources comparison.
-'''
-
-[[item]]
 id = "chrysopoet/recipebook/calibration-key"
 horizon = "later"
 title = "Match calibration records to the effective inference configuration"
