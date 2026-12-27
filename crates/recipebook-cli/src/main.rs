@@ -86,7 +86,7 @@ struct ShowArgs {
     /// Only facts measured on this machine.
     #[arg(long)]
     machine: Option<String>,
-    /// The cache type: f16, q8_0 or q4_0. The cache fact is worked out for it; f16 when not given.
+    /// Cache layout (f16 by default), q8_0 or q4_0 for GGUF, mlx_q8_g64 or mlx_q4_g64 for MLX.
     #[arg(long)]
     cache_type: Option<String>,
     /// Only speeds measured at this depth of context, in tokens.

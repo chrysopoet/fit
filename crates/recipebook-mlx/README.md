@@ -22,7 +22,7 @@ The reader checks `chat_template.jinja` first, then `chat_template` in `tokenize
 
 **Embedding models.** The [Qwen3 embedding pipeline](https://huggingface.co/mlx-community/Qwen3-Embedding-0.6B-8bit/blob/407ad2329cd30702720aafe83f74a1ba30fdfbca/modules.json) declares `sentence_transformers.models.Pooling` even though its configuration names `Qwen3ForCausalLM`. The reader looks for this exact type in the top-level module list in `modules.json`. It reports `embedding_model = true` only with that evidence. Missing or invalid lists, files over 1 MiB and nesting deeper than eight leave the fact unknown. Module paths are never opened.
 
-The cache figure holds for `f16` only, MLX's default cache in the model's 16-bit type: for another cache type the cache fact is absent. It equals what `mlx-lm` holds for the keys and values of a real model.
+The default cache holds 16-bit keys and values. For dense attention with head widths divisible by 64, `mlx_q8_g64` and `mlx_q4_g64` give the affine cache payload per slot. Each group holds 64 packed values plus a 16-bit scale and bias. Count allocated slots, including padding. During conversion the source and result may coexist. See [runtime checks](../../measurements/affine/README.md).
 
 **The vocabulary's size and the hidden size** are `vocab_size` and `hidden_size`, under `text_config` when the config has one. A value that is not a whole number in range is absent, not guessed ([ADR t6fn](../../docs/adr/2026-12-03-203009-t6fn-chat-template-embedding-vocabulary-and-hidden-size-facts.md)).
 

@@ -41,11 +41,21 @@ pub enum CacheType {
     Q8_0,
     /// 4-bit blocks of 32 values.
     Q4_0,
+    /// MLX affine 8-bit values with a 16-bit scale and bias per 64 values.
+    MlxQ8G64,
+    /// MLX affine 4-bit values with a 16-bit scale and bias per 64 values.
+    MlxQ4G64,
 }
 
 impl CacheType {
     /// Every cache type, in a fixed order.
-    pub const ALL: [CacheType; 3] = [CacheType::F16, CacheType::Q8_0, CacheType::Q4_0];
+    pub const ALL: [CacheType; 5] = [
+        Self::F16,
+        Self::Q8_0,
+        Self::Q4_0,
+        Self::MlxQ8G64,
+        Self::MlxQ4G64,
+    ];
 
     /// The stable name of the type.
     pub fn name(self) -> &'static str {
@@ -53,6 +63,8 @@ impl CacheType {
             CacheType::F16 => "f16",
             CacheType::Q8_0 => "q8_0",
             CacheType::Q4_0 => "q4_0",
+            Self::MlxQ8G64 => "mlx_q8_g64",
+            Self::MlxQ4G64 => "mlx_q4_g64",
         }
     }
 
@@ -62,7 +74,10 @@ impl CacheType {
             .into_iter()
             .find(|t| t.name() == text)
             .ok_or_else(|| Error::InvalidInput {
-                detail: format!("cache type {text:?} is not one of f16, q8_0, q4_0"),
+                detail: format!(
+                    "cache type {text:?} is not one of {}",
+                    Self::ALL.map(Self::name).join(", ")
+                ),
             })
     }
 
@@ -72,15 +87,18 @@ impl CacheType {
             CacheType::F16 => (2, 1),
             CacheType::Q8_0 => (34, 32),
             CacheType::Q4_0 => (18, 32),
+            Self::MlxQ8G64 => (68, 64),
+            Self::MlxQ4G64 => (36, 64),
         }
     }
 
     /// The bytes that `values` values take, or none when they do not fill whole blocks.
     fn bytes_of(self, values: u64) -> Option<u64> {
         let (bytes, per_block) = self.block();
-        values
-            .is_multiple_of(per_block)
-            .then(|| values / per_block * bytes)
+        if !values.is_multiple_of(per_block) {
+            return None;
+        }
+        (values / per_block).checked_mul(bytes)
     }
 }
 
@@ -216,6 +234,12 @@ impl ModelStructure {
             } = layer
             {
                 let slots = if window.is_some() { sliding? } else { full };
+                // MLX quantizes the last axis independently in each head.
+                if matches!(cache, CacheType::MlxQ8G64 | CacheType::MlxQ4G64)
+                    && (!key_length.is_multiple_of(64) || !value_length.is_multiple_of(64))
+                {
+                    return None;
+                }
                 let keys = cache.bytes_of(kv_heads.checked_mul(*key_length)?)?;
                 let values = cache.bytes_of(kv_heads.checked_mul(*value_length)?)?;
                 total = total.checked_add(keys.checked_add(values)?.checked_mul(slots)?)?;

@@ -29,7 +29,11 @@ fn gguf_files_pass_the_model_file_contract() {
             chat: None,
             embedding: Some(false),
             license: Some("apache-2.0".into()),
-            cache_types: recipebook::CacheType::ALL.to_vec(),
+            cache_types: vec![
+                recipebook::CacheType::F16,
+                recipebook::CacheType::Q8_0,
+                recipebook::CacheType::Q4_0,
+            ],
             layers: Some(vec![
                 LayerKind::Attention {
                     kv_heads: 8,

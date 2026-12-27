@@ -29,8 +29,8 @@ Facts found by reading MLX models and running them with `mlx-lm`:
 
 ### What a format says about a cache type
 
-- **A structure says which cache types its numbers hold for.** GGUF files: `f16`, `q8_0` and `q4_0`. MLX folders: `f16` only, which is MLX's default cache in the model's 16-bit type. For another cache type the cache fact is absent, not estimated.
-- **The condition `cache_type`** has three values, `f16`, `q8_0` and `q4_0`. An MLX quantized cache is none of them, so it has no value and no cache fact.
+- **A structure says which cache types its numbers hold for.** GGUF files: `f16`, `q8_0` and `q4_0`. MLX folders default to `f16`. Plain dense layers with head widths divisible by 64 also support `mlx_q8_g64` and `mlx_q4_g64`.
+- **The condition `cache_type`** distinguishes MLX affine groups from GGUF blocks. For each 64 values within a head, count 64 or 32 packed bytes plus two bytes each for scale and bias. A conversion can retain the original f16 array while allocating the new payload. See [runtime checks](../../measurements/affine/README.md).
 
 ### Which MLX architectures are understood
 
@@ -70,8 +70,8 @@ Facts found by reading MLX models and running them with `mlx-lm`:
 
 **Negative**
 - Hashing a folder reads every weight file once, as a GGUF file is read.
-- An MLX quantized cache has no fact.
-- Sliding-window MLX models, and hybrid shapes other than gated delta networks (such as state-space layers), have no cache fact.
+- MLX affine figures exclude other group sizes, rotating attention and recurrent layers.
+- A sliding cache has no constant bytes per token. For supported Gemma layouts use the separate allocated slot counts.
 - The port has one more call, so every adapter and fake has it.
 
 ## Alternatives considered

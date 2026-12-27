@@ -149,7 +149,7 @@ pub fn structure(entries: &Entries) -> Result<ModelStructure, StructureError> {
             _ => None,
         },
         embedding,
-        cache_types: CacheType::ALL.to_vec(),
+        cache_types: vec![CacheType::F16, CacheType::Q8_0, CacheType::Q4_0],
         layers,
         vocabulary_size: match entries.get(TOKENS_KEY) {
             Some(Kept::Other(n)) if *n > 0 => Some(*n),
