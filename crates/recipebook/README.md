@@ -14,6 +14,11 @@ source of each value. The host supplies machine and load identities and checks
 that sources are trusted. A missing input, changed source or changed value
 prevents reuse. The display name plays no part.
 
+`tensors::weights` accepts a complete inventory and a loader's selected tensor
+names. It counts unique stored payloads by verified storage identity. The upper
+bound covers selected file bytes only. Runtime copies, precision conversion,
+scratch buffers and resident memory require separate evidence.
+
 | Call | Does |
 |---|---|
 | `Recipebook::lookup(model, conditions)` | The profile of a model, from its file or by its identity |

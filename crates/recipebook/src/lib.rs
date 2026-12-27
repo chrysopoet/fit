@@ -15,6 +15,7 @@ mod formats;
 mod import;
 mod model;
 mod port;
+pub mod tensors;
 
 /// Versioned, descriptive input to a caller's evidence budget. This view
 /// retains the origin and conditions of each fact. It never selects a plan.
