@@ -9,6 +9,11 @@ along with known template constraints. Record the revision, snapshot and exact
 conditions with each outcome. Missing facts stay unknown. A template's support
 for tools does not imply an endpoint accepts structured output.
 
+Use `calibration::Key` for a particular runtime configuration. Record the
+source of each value. The host supplies machine and load identities and checks
+that sources are trusted. A missing input, changed source or changed value
+prevents reuse. The display name plays no part.
+
 | Call | Does |
 |---|---|
 | `Recipebook::lookup(model, conditions)` | The profile of a model, from its file or by its identity |

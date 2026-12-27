@@ -7,6 +7,7 @@
 #![warn(missing_docs)]
 
 mod book;
+pub mod calibration;
 mod chat;
 mod error;
 mod fact;
