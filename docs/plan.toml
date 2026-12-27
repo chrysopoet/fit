@@ -45,15 +45,6 @@ A user can copy a profile file. Decided when a source of recommendations exists.
 '''
 
 [[item]]
-id = "chrysopoet/recipebook/more-chat-template-phrases"
-horizon = "later"
-title = "More phrases for a template that says the same in other words"
-adr = ["chrysopoet/recipebook/t6fn"]
-design = '''
-Added when a real model needs them, with the template as a test.
-'''
-
-[[item]]
 id = "chrysopoet/recipebook/profile-signatures"
 horizon = "later"
 title = "A signature scheme for profiles that travel"
