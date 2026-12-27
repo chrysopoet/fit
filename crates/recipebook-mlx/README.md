@@ -28,6 +28,8 @@ The cache figure holds for `f16` only, MLX's default cache in the model's 16-bit
 
 **A hybrid model** of gated delta networks between attention layers (a config with `linear_conv_kernel_dim`, `linear_num_key_heads`, `linear_key_head_dim`, `linear_num_value_heads` and `linear_value_head_dim`) has its attention layers from `layer_types`, or else every `full_attention_interval`-th layer. Each other layer keeps a convolution state of `(kernel − 1) × (2 × key heads × key size + value heads × value size)` values in the model's 16-bit type, and a recurrent state of `value heads × value size × key size` 32-bit floats, as `mlx-lm` keeps them ([ADR m9vb](../../docs/adr/2026-12-03-203009-m9vb-mlx-model-folders-and-the-formats-they-read.md)). A key that is missing or unusable gives no layers.
 
+For Gemma 3 and Gemma 4, explicit window and head sizes plus a full attention interval identify the two cache groups. Gemma 4 can instead name the layer kinds directly. Its shared tail adds no buffers. Give the engine's separate capacities to `ModelStructure::cache_bytes_for_slots`. See [runtime checks](../../measurements/window/README.md).
+
 Any other sliding window, layer list, compressed cache, or linear-attention or state-space key means the cache is not the plain one: the layers are absent, and so are the facts that need them.
 
 ## What it refuses

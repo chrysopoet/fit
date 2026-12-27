@@ -50,7 +50,8 @@ def verify(tokens, cache):
     print(json.dumps(grade(list(map(int, expected.split())), [full[1], sliding[1]])))
 
 
-if sys.argv[1] == "control":
-    control()
-else:
-    verify(*sys.argv[1:])
+if __name__ == "__main__":
+    if sys.argv[1] == "control":
+        control()
+    else:
+        verify(*sys.argv[1:])

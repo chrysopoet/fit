@@ -13,7 +13,7 @@ fn reader_snapshot() {
     assert_eq!(facts.reader, recipebook_mlx::READER);
     // Keep the version with its complete output. A changed reader needs a new snapshot.
     let expected = recipebook::FileFacts {
-        reader: "mlx/2".into(),
+        reader: "mlx/3".into(),
         size_bytes: 328,
         structure: recipebook::ModelStructure {
             architecture: "qwen3".into(),
@@ -120,6 +120,53 @@ fn kv_heads_missing_from_the_config_are_the_attention_heads() {
         s.layers.unwrap()[0],
         LayerKind::Attention { kv_heads: 16, .. }
     ));
+}
+
+#[test]
+fn gemma_rotates_local_caches_and_counts_shared_layers_once() {
+    let mut text = json!({
+        "model_type":"gemma3_text", "num_hidden_layers":4, "max_position_embeddings":4096,
+        "num_attention_heads":8, "num_key_value_heads":2, "head_dim":64,
+        "sliding_window":512, "sliding_window_pattern":2
+    });
+    let s = read(&text).unwrap().structure;
+    assert_eq!(
+        s.cache_bytes_for_slots(CacheType::F16, 2048, Some(512)),
+        Some(2 * 512 * 2560)
+    );
+    assert_eq!(s.prefix_reuse(), None);
+    text["model_type"] = json!("gemma4_text");
+    text["num_kv_shared_layers"] = json!(2);
+    text["global_head_dim"] = json!(256);
+    text["attention_k_eq_v"] = json!(true);
+    text["num_global_key_value_heads"] = json!(1);
+    text["layer_types"] = json!([
+        "full_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "full_attention"
+    ]);
+    let s = read(&json!({"model_type":"gemma4","text_config":text}))
+        .unwrap()
+        .structure;
+    assert_eq!(s.cache_bytes_per_token(CacheType::F16), None);
+    assert_eq!(
+        s.cache_bytes_for_slots(CacheType::F16, 2048, Some(512)),
+        Some(1024 * 2048 + 512 * 512)
+    );
+    assert_eq!(s.layers.unwrap()[2..], [const { LayerKind::Stateless }; 2]);
+    for (key, bad) in [
+        ("layer_types", json!(["full_attention"])),
+        ("num_kv_shared_layers", json!(3)),
+        ("num_kv_shared_layers", json!(5)),
+        ("kv_lora_rank", json!(32)),
+        ("head_dim", json!(0)),
+        ("use_sliding_window", json!(false)),
+    ] {
+        let mut malformed = text.clone();
+        malformed[key] = bad;
+        assert!(read(&malformed).unwrap().structure.layers.is_none());
+    }
 }
 
 #[test]

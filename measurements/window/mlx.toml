@@ -1,0 +1,20 @@
+spec = 1
+measurement = "recipebook-window-mlx"
+group = "{shape}-{tokens}"
+command = ["python3", "measurements/window/check_mlx.py", "{shape}", "{tokens}"]
+repeat = 1
+warmup = 0
+timeout = "60s"
+observe = [
+  {name="verified",pointer="/verified",kind="flag",equals=true},
+  {name="full",pointer="/full",unit="bytes",better="lower"},
+  {name="sliding",pointer="/sliding",unit="bytes",better="lower"},
+]
+[grid]
+shape = ["third", "fourth", "shared"]
+tokens = [128, 512]
+[conditions]
+item = "chrysopoet/recipebook/sliding-window-and-other-hybrid-caches"
+runtime = "mlx-lm 0.32.2 mlx 0.32.5"
+[conditions_from]
+revision = ["git","rev-parse","HEAD"]

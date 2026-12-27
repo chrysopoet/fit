@@ -21,7 +21,7 @@ pub use template::{from_jinja, from_tokenizer_config, Template, MAX_TOKENIZER_CO
 /// This reader and its version, the `reader` of the facts it gives. Raise the number with any
 /// change to what [`MlxFiles`] reads from a model folder, so facts an older reader kept are read
 /// again.
-pub const READER: &str = "mlx/2";
+pub const READER: &str = "mlx/3";
 
 /// The most weight files a model folder may have.
 pub const MAX_WEIGHT_FILES: usize = 4096;

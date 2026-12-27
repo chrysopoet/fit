@@ -22,3 +22,23 @@ the q8_0 and q4_0 full-cache payloads are 2.125 and 1.125 MiB, beyond
 the two decimals printed by the runtime. Both comparisons failed. The
 repeat uses 512 and 2048 tokens so all twelve expected payloads are
 exactly representable in the log. The comparator still requires equality.
+
+All six cells in `20261227T191318-3943` at `bfe8320` matched both payloads.
+At 2048 tokens f16 took 32 MiB full and 480 MiB sliding, q8_0 took 17
+and 255 MiB, q4_0 took 9 and 135 MiB. The runtime supplied the slot
+counts, including 1536 sliding slots for a 1024-token window. The
+reader predicts payload bytes given those capacities, excluding overhead.
+
+## MLX
+
+Use Python with mlx 0.32.5 and mlx-lm 0.32.2. Budget six one-minute
+cells and one repeat for corrections. No downloads or trained weights
+are used in the run. Compare cache payloads on synthetic four-layer
+Gemma 3, Gemma 4 and shared Gemma 4, after 128 or 512 input positions
+and one decode update. Each runtime cache supplies its allocated length.
+
+```sh
+python3 measurements/window/verify.py control
+cargo build --locked --offline -p recipebook-mlx --example window_mlx
+PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1 ledgerbook spec run measurements/window/mlx.toml
+```
