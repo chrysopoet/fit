@@ -42,3 +42,10 @@ python3 measurements/window/verify.py control
 cargo build --locked --offline -p recipebook-mlx --example window_mlx
 PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1 ledgerbook spec run measurements/window/mlx.toml
 ```
+
+Batch `20261227T191633-8cb0` at `6246321` matched both runtime payloads
+in all six cells. With 512 positions and one decode update the full and
+rotating buffers held 768 and 256 KiB for Gemma 3, 1536 and 256 KiB for
+Gemma 4, and 768 and 128 KiB for Gemma 4 sharing its last two layers.
+These checks cover allocated arrays, excluding allocator overhead and
+the rest of the model. They do not measure throughput or process memory.
