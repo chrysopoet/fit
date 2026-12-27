@@ -545,6 +545,20 @@ fn a_list_of_named_templates_is_searched_as_one_and_a_tool_use_template_means_to
 }
 
 #[test]
+fn sarvam_m_refuses_a_later_system_message() {
+    // https://huggingface.co/mlx-community/sarvam-m-6bit/blob/main/chat_template.jinja
+    let dir = folder(&qwen3_config(), &[("model.safetensors", b"w")]);
+    with_file(
+        &dir,
+        "chat_template.jinja",
+        "{{- raise_exception('System message can only be the first message!') }}",
+    );
+    let facts = chat_of(&dir).unwrap();
+    assert!(facts.system_first);
+    assert!(!facts.roles_alternate);
+}
+
+#[test]
 fn a_template_file_is_used_before_the_tokenizer_config() {
     let dir = folder(&qwen3_config(), &[("model.safetensors", b"w")]);
     with_file(

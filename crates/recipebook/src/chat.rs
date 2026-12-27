@@ -27,7 +27,9 @@ pub fn chat_facts(template: &str) -> ChatFacts {
         thinking_switch: template.contains("enable_thinking"),
         tool_calling: template.contains("tools"),
         roles_alternate: refuses && lower.contains("must alternate"),
-        system_first: refuses && lower.contains("must be at the beginning"),
+        system_first: refuses
+            && (lower.contains("must be at the beginning")
+                || lower.contains("system message can only be the first message")),
     }
 }
 
@@ -68,6 +70,15 @@ mod tests {
             !chat_facts("{{- raise_exception('System message cannot contain images.') }}")
                 .system_first
         );
+    }
+
+    #[test]
+    fn only_a_system_message_refusal_marks_the_sarvam_rule() {
+        let phrase = "SYSTEM MESSAGE CAN ONLY BE THE FIRST MESSAGE!";
+        assert!(chat_facts(&format!("{{{{ raise_exception('{phrase}') }}}}")).system_first);
+        assert!(!chat_facts(phrase).system_first);
+        let other = "{{ raise_exception('User message can only be the first message!') }}";
+        assert!(!chat_facts(other).system_first);
     }
 
     #[test]
