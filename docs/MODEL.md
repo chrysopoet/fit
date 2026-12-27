@@ -18,7 +18,6 @@ No goal recorded.
 ### Later
 
 - `chrysopoet/recipebook/effective-context-probe` The probe for effective context
-- `chrysopoet/recipebook/loaded-tensors` Separate stored model size from the weights a runtime actually loads
 - `chrysopoet/recipebook/sharing-profiles` Whether a command imports a recommended profile, and how a downloaded one is checked
 - `chrysopoet/recipebook/reader-version-pinned-to-output` A test ties each adapter's reader version to what it reads
 - `chrysopoet/recipebook/sliding-window-and-other-hybrid-caches` Cache facts for sliding-window models, and for hybrid shapes other than gated delta networks

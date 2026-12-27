@@ -36,14 +36,6 @@ Defined by the product that measures it, not here. The ADR only says how its res
 '''
 
 [[item]]
-id = "chrysopoet/recipebook/loaded-tensors"
-horizon = "later"
-title = "Separate stored model size from the weights a runtime actually loads"
-design = '''
-Use fixtures with optional prediction heads, shared tensors and an unknown engine. Compare the file inventory with the selected loader and version. Include a safe upper bound when selection is unknown and invalidate after a loader change.
-'''
-
-[[item]]
 id = "chrysopoet/recipebook/sharing-profiles"
 horizon = "later"
 title = "Whether a command imports a recommended profile, and how a downloaded one is checked"
