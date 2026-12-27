@@ -17,3 +17,8 @@ HF_HUB_OFFLINE=1 ledgerbook spec run measurements/affine/spec.toml
 
 Combined bytes count both live payloads. Allocator pools, conversion
 temporaries and the rest of the model are outside this calculation.
+
+All eight cells in batch `20261227T192248-d683` at `39f4160` passed.
+At width 64, 255 tokens used 128 KiB for the source, 36 KiB for four
+bits or 68 KiB for eight. At 257 tokens the three sizes doubled. Width
+128 doubled each figure again. Direct and converted packed sizes agreed.
