@@ -1,0 +1,10 @@
+commit = "ac9cc0c03ae095f77523eb5363db040423cb5934"
+date = 2026-12-27
+
+[[result]]
+check = "test crates/recipebook-mlx/tests/mlx.rs::a_pooling_module_declares_embedding_without_changing_identity"
+verdict = "pass"
+
+[[result]]
+check = "test crates/recipebook-mlx/tests/mlx.rs::invalid_or_ambiguous_modules_leave_embedding_unknown"
+verdict = "pass"

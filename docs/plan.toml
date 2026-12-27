@@ -81,15 +81,6 @@ Decided with the first product that runs one, with the sizes checked against MLX
 '''
 
 [[item]]
-id = "chrysopoet/recipebook/embedding-models-in-mlx"
-horizon = "later"
-title = "Whether an MLX folder says that a model is an embedding model"
-adr = ["chrysopoet/recipebook/t6fn"]
-design = '''
-Decided when one is checked.
-'''
-
-[[item]]
 id = "chrysopoet/recipebook/recommended-catalog"
 horizon = "later"
 title = "Verify provenance before importing a profile"
