@@ -4,6 +4,11 @@ The core: the types, the rules that turn a model's structure into facts, `Recipe
 
 ## Interface
 
+Use `Profile::evidence` to retain trained and effective context separately,
+along with known template constraints. Record the revision, snapshot and exact
+conditions with each outcome. Missing facts stay unknown. A template's support
+for tools does not imply an endpoint accepts structured output.
+
 | Call | Does |
 |---|---|
 | `Recipebook::lookup(model, conditions)` | The profile of a model, from its file or by its identity |

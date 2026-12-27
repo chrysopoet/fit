@@ -46,6 +46,19 @@ fn a_product_finds_facts_records_a_speed_and_reads_it_back_with_the_libraries_al
         measured_at_ms: 1_700_000_000_000,
     };
     book.record(&profile.id, &record).unwrap();
+    let view = profile.evidence("fixture-v1").unwrap();
+    assert!(view.effective.is_none());
+    assert!(view.tools.is_none());
+    assert!(profile.evidence("").is_none());
+    assert_eq!(
+        view.correlate(&view, &record.conditions, &record),
+        Some(&record)
+    );
+    let changed = profile.evidence("fixture-v2").unwrap();
+    assert!(changed
+        .correlate(&view, &record.conditions, &record)
+        .is_none());
+    assert!(view.correlate(&view, &asked, &record).is_none());
 
     // Another process, later: it knows the model by its identity only.
     let later = Recipebook::new(GgufFiles, FsStore::open(&dir.path().join("store")).unwrap());
@@ -163,6 +176,9 @@ fn a_product_that_collects_profiles_imports_one_and_reads_it_back_with_the_libra
         .lookup(&ModelRef::File(file), &Conditions::none())
         .unwrap();
     let fact = found.get(FactName::TrainedContext).unwrap();
+    let view = found.evidence("catalog-v1").unwrap();
+    assert_eq!(view.trained, Some(fact));
+    assert!(view.effective.is_none());
     assert_eq!(
         (fact.layer, fact.value.clone(), fact.source.clone()),
         (
