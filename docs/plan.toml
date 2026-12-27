@@ -36,45 +36,12 @@ Defined by the product that measures it, not here. The ADR only says how its res
 '''
 
 [[item]]
-id = "chrysopoet/recipebook/compounder-resources"
-horizon = "later"
-title = "Provide model facts for evidence budgeting"
-design = '''
-Expose versioned context limits and supported request formats when known. Correlate profile identity with measured request outcomes. Verify unknown limits remain unknown and profile data never selects a plan. Exercise this optional adapter with a fixture for the Chrysopoet compounder-resources comparison.
-'''
-
-[[item]]
-id = "chrysopoet/recipebook/calibration-key"
-horizon = "later"
-title = "Match calibration records to the effective inference configuration"
-design = '''
-Supply model identity, runtime build, tokenizer and template, effective context and cache layout with provenance. Change each field independently while retaining the same display name. Consumers must reject stale calibration and identify the missing field. Keep machine and load conditions supplied by the caller.
-'''
-
-[[item]]
-id = "chrysopoet/recipebook/loaded-tensors"
-horizon = "later"
-title = "Separate stored model size from the weights a runtime actually loads"
-design = '''
-Use fixtures with optional prediction heads, shared tensors and an unknown engine. Compare the file inventory with the selected loader and version. Include a safe upper bound when selection is unknown and invalidate after a loader change.
-'''
-
-[[item]]
 id = "chrysopoet/recipebook/sharing-profiles"
 horizon = "later"
 title = "Whether a command imports a recommended profile, and how a downloaded one is checked"
 adr = ["chrysopoet/recipebook/r3kq"]
 design = '''
 A user can copy a profile file. Decided when a source of recommendations exists.
-'''
-
-[[item]]
-id = "chrysopoet/recipebook/reader-version-pinned-to-output"
-horizon = "later"
-title = "A test ties each adapter's reader version to what it reads"
-adr = ["chrysopoet/recipebook/r3kq"]
-design = '''
-A snapshot of the facts each adapter reads from its fixtures, kept with its READER. A change to the facts without a new READER fails the test, so a forgotten bump cannot keep stale facts.
 '''
 
 [[item]]

@@ -8,6 +8,38 @@ use recipebook::{CacheType, Error, LayerKind, ModelFile};
 use recipebook_gguf::GgufFiles;
 use support::{dense_entries, gguf, model, V};
 
+#[test]
+fn reader_snapshot() {
+    let facts = read(&model("qwen3", &dense_entries(2, 8, 128))).unwrap();
+    assert_eq!(facts.reader, recipebook_gguf::READER);
+    // Keep the version with its complete output. A changed reader needs a new snapshot.
+    let expected = recipebook::FileFacts {
+        reader: "gguf/1".into(),
+        size_bytes: 314,
+        structure: recipebook::ModelStructure {
+            architecture: "qwen3".into(),
+            trained_context: 4096,
+            expert_count: 0,
+            license: Some("apache-2.0".into()),
+            chat: None,
+            embedding: Some(false),
+            cache_types: vec![CacheType::F16, CacheType::Q8_0, CacheType::Q4_0],
+            layers: Some(vec![
+                LayerKind::Attention {
+                    kv_heads: 8,
+                    key_length: 128,
+                    value_length: 128,
+                    window: None,
+                };
+                2
+            ]),
+            vocabulary_size: None,
+            hidden_size: None,
+        },
+    };
+    assert_eq!(facts, expected);
+}
+
 fn read(bytes: &[u8]) -> Result<recipebook::FileFacts, Error> {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("m.gguf");
