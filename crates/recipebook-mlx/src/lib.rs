@@ -21,7 +21,7 @@ pub use template::{from_jinja, from_tokenizer_config, Template, MAX_TOKENIZER_CO
 /// This reader and its version, the `reader` of the facts it gives. Raise the number with any
 /// change to what [`MlxFiles`] reads from a model folder, so facts an older reader kept are read
 /// again.
-pub const READER: &str = "mlx/1";
+pub const READER: &str = "mlx/2";
 
 /// The most weight files a model folder may have.
 pub const MAX_WEIGHT_FILES: usize = 4096;
@@ -32,6 +32,7 @@ const WEIGHTS_SUFFIX: &str = ".safetensors";
 /// The files that can hold the chat template, the first that has one being used.
 const JINJA: &str = "chat_template.jinja";
 const TOKENIZER_CONFIG: &str = "tokenizer_config.json";
+const MODULES: &str = "modules.json";
 
 /// The adapter of [`ModelFile`] for MLX model folders.
 #[derive(Debug, Default, Clone, Copy)]
@@ -137,16 +138,19 @@ impl ModelFile for MlxFiles {
         Ok(FileStamp {
             path: real.display().to_string(),
             size_bytes: parts.iter().map(|p| p.size).sum(),
-            // The template's files count for the stamp, so a changed template is read again;
-            // they are not part of the identity.
+            // Optional metadata affects facts without changing the model's identity.
             modified_ms: parts
                 .iter()
                 .map(|p| p.modified_ms)
-                .chain([JINJA, TOKENIZER_CONFIG].iter().filter_map(|name| {
-                    part(name.to_string(), real.join(name))
-                        .ok()
-                        .map(|p| p.modified_ms)
-                }))
+                .chain(
+                    [JINJA, TOKENIZER_CONFIG, MODULES]
+                        .iter()
+                        .filter_map(|name| {
+                            part(name.to_string(), real.join(name))
+                                .ok()
+                                .map(|p| p.modified_ms)
+                        }),
+                )
                 .max()
                 .unwrap_or(0),
         })
@@ -179,6 +183,7 @@ impl ModelFile for MlxFiles {
             },
         })?;
         let mut structure = structure;
+        structure.embedding = embedding(path);
         structure.chat = chat_template(path).map(|t| {
             let mut chat = recipebook::chat_facts(&t.text);
             chat.tool_calling |= t.tool_use;
@@ -196,8 +201,27 @@ impl ModelFile for MlxFiles {
     }
 }
 
-/// The bytes of a file of the folder, when it is there and not over `limit`. A file that is not
-/// there, is over the limit or cannot be read has no bytes: the template is then absent.
+/// A Sentence Transformers pipeline explicitly pools token vectors. Its module paths
+/// and Python types are data only. Never load a module or follow its path.
+fn embedding(dir: &Path) -> Option<bool> {
+    let path = dir.join(MODULES);
+    if !path.is_file() {
+        return None;
+    }
+    let bytes = small_file(&path, MAX_CONFIG_BYTES)?;
+    let modules: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+    if config::depth(&modules) > MAX_DEPTH {
+        return None;
+    }
+    let mut pooling = false;
+    for module in modules.as_array()? {
+        let kind = module.get("type")?.as_str()?;
+        pooling |= kind == "sentence_transformers.models.Pooling";
+    }
+    pooling.then_some(true)
+}
+
+/// Missing, unreadable or oversized optional metadata supplies no facts.
 fn small_file(path: &Path, limit: u64) -> Option<Vec<u8>> {
     let mut bytes = Vec::new();
     File::open(path)

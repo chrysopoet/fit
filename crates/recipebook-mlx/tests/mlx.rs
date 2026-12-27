@@ -13,7 +13,7 @@ fn reader_snapshot() {
     assert_eq!(facts.reader, recipebook_mlx::READER);
     // Keep the version with its complete output. A changed reader needs a new snapshot.
     let expected = recipebook::FileFacts {
-        reader: "mlx/1".into(),
+        reader: "mlx/2".into(),
         size_bytes: 328,
         structure: recipebook::ModelStructure {
             architecture: "qwen3".into(),
@@ -528,8 +528,58 @@ fn a_template_that_cannot_be_used_gives_no_template_facts_and_is_not_an_error() 
 }
 
 #[test]
-fn an_mlx_folder_does_not_say_whether_it_is_an_embedding_model() {
+fn architecture_alone_does_not_identify_an_embedding_model() {
     assert_eq!(read(&qwen3_config()).unwrap().structure.embedding, None);
+}
+
+#[test]
+fn a_pooling_module_declares_embedding_without_changing_identity() {
+    let dir = folder(&qwen3_config(), &[("model.safetensors", b"w")]);
+    let before = MlxFiles.stamp(dir.path()).unwrap();
+    let id = MlxFiles.identify(dir.path()).unwrap();
+    // The pipeline of mlx-community/Qwen3-Embedding-0.6B-8bit, revision 407ad232.
+    let modules = json!([
+        {"type": "sentence_transformers.models.Transformer", "path": ""},
+        {"type": "sentence_transformers.models.Pooling", "path": "1_Pooling"},
+        {"type": "sentence_transformers.models.Normalize", "path": "2_Normalize"}
+    ]);
+    with_file(&dir, "modules.json", &modules.to_string());
+    let later = std::time::UNIX_EPOCH + std::time::Duration::from_millis(before.modified_ms + 2000);
+    fs::OpenOptions::new()
+        .write(true)
+        .open(dir.path().join("modules.json"))
+        .unwrap()
+        .set_modified(later)
+        .unwrap();
+    let facts = MlxFiles.read(dir.path()).unwrap();
+    assert_eq!(facts.structure.embedding, Some(true));
+    assert_eq!(facts.size_bytes, before.size_bytes);
+    assert_ne!(MlxFiles.stamp(dir.path()).unwrap(), before);
+    assert_eq!(MlxFiles.identify(dir.path()).unwrap(), id);
+    fs::remove_file(dir.path().join("modules.json")).unwrap();
+    assert_eq!(MlxFiles.read(dir.path()).unwrap().structure.embedding, None);
+}
+
+#[test]
+fn invalid_or_ambiguous_modules_leave_embedding_unknown() {
+    let dir = folder(&qwen3_config(), &[("model.safetensors", b"w")]);
+    let pool = json!({"type": "sentence_transformers.models.Pooling"});
+    let mut deep = pool.clone();
+    deep["extra"] = serde_json::from_str("[[[[[[[[0]]]]]]]]").unwrap();
+    let mut large = pool.clone();
+    large["extra"] = json!("x".repeat(MAX_CONFIG_BYTES as usize));
+    for text in [
+        "[".to_owned(),
+        pool.to_string(),
+        json!([pool, null]).to_string(),
+        json!([deep]).to_string(),
+        json!([large]).to_string(),
+        json!([{"type": "other.Pooling", "path": "1_Pooling"}]).to_string(),
+        json!([{"type": "sentence_transformers.models.PoolingExtra"}]).to_string(),
+    ] {
+        with_file(&dir, "modules.json", &text);
+        assert_eq!(MlxFiles.read(dir.path()).unwrap().structure.embedding, None);
+    }
 }
 
 #[test]

@@ -10,7 +10,7 @@ A folder with a `config.json` and at least one `*.safetensors` file. Links are f
 
 - **`accepts`:** a folder that has a `config.json`. A file is not an MLX model.
 - **`identify`:** the SHA-256 of a manifest: one line `<name>\t<SHA-256 of the file>\n` for `config.json` and for each weight file, sorted by name. A change to the config, a weight or a weight file's name changes the identity; the tokenizer does not.
-- **`stamp`:** the real path, the total size of the config and the weights, and the newest modification time among them and the template's files, so a changed template is read again. The identity does not follow the template.
+- **`stamp`** uses the real path, the total size of the config and weights, and the newest modification time among those files, the template files and `modules.json`. Use `--refresh` if a metadata change preserves that timestamp.
 - **`read`:** the same total size, and the structure from `config.json`.
 - **`reader`:** `READER`, this reader and its version. Its number is raised with any change to what `read` gives, so facts an older reader kept are read again.
 
@@ -18,7 +18,9 @@ A folder with a `config.json` and at least one `*.safetensors` file. Links are f
 
 `model_type`, `num_hidden_layers` and `max_position_embeddings` are needed. A model that also reads images keeps its language model's settings under `text_config`; they are read from there, and `model_type` is the folder's own. The cache is dense: every layer keeps keys and values, from `num_key_value_heads` (else `num_attention_heads`) and `head_dim` (else `hidden_size` over `num_attention_heads`). An experts key above zero (`num_experts`, `num_local_experts`, `n_routed_experts`) makes a mixture of experts. A config names no licence.
 
-The chat template is `chat_template.jinja` when the folder has one, else `chat_template` in `tokenizer_config.json` (a string, or a list of named templates searched as one text; a template named `tool_use` says the model handles tools). The core says what it says. A missing file, a file over the limit (1 MiB for the template, 16 MiB for the config) or one that is not JSON gives no template facts and is not an error. The folder does not say whether it is an embedding model.
+The reader checks `chat_template.jinja` first, then `chat_template` in `tokenizer_config.json`. It searches a list of named templates as one text. A template named `tool_use` declares tool support. Missing, invalid or oversized input leaves template facts absent. The limits are 1 MiB for the template and 16 MiB for the tokenizer config.
+
+**Embedding models.** The [Qwen3 embedding pipeline](https://huggingface.co/mlx-community/Qwen3-Embedding-0.6B-8bit/blob/407ad2329cd30702720aafe83f74a1ba30fdfbca/modules.json) declares `sentence_transformers.models.Pooling` even though its configuration names `Qwen3ForCausalLM`. The reader looks for this exact type in the top-level module list in `modules.json`. It reports `embedding_model = true` only with that evidence. Missing or invalid lists, files over 1 MiB and nesting deeper than eight leave the fact unknown. Module paths are never opened.
 
 The cache figure holds for `f16` only, MLX's default cache in the model's 16-bit type: for another cache type the cache fact is absent. It equals what `mlx-lm` holds for the keys and values of a real model.
 
