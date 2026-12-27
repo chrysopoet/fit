@@ -45,15 +45,6 @@ A user can copy a profile file. Decided when a source of recommendations exists.
 '''
 
 [[item]]
-id = "chrysopoet/recipebook/reader-version-pinned-to-output"
-horizon = "later"
-title = "A test ties each adapter's reader version to what it reads"
-adr = ["chrysopoet/recipebook/r3kq"]
-design = '''
-A snapshot of the facts each adapter reads from its fixtures, kept with its READER. A change to the facts without a new READER fails the test, so a forgotten bump cannot keep stale facts.
-'''
-
-[[item]]
 id = "chrysopoet/recipebook/sliding-window-and-other-hybrid-caches"
 horizon = "later"
 title = "Cache facts for sliding-window models, and for hybrid shapes other than gated delta networks"

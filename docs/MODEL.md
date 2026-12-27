@@ -19,7 +19,6 @@ No goal recorded.
 
 - `chrysopoet/recipebook/effective-context-probe` The probe for effective context
 - `chrysopoet/recipebook/sharing-profiles` Whether a command imports a recommended profile, and how a downloaded one is checked
-- `chrysopoet/recipebook/reader-version-pinned-to-output` A test ties each adapter's reader version to what it reads
 - `chrysopoet/recipebook/sliding-window-and-other-hybrid-caches` Cache facts for sliding-window models, and for hybrid shapes other than gated delta networks
 - `chrysopoet/recipebook/more-chat-template-phrases` More phrases for a template that says the same in other words
 - `chrysopoet/recipebook/profile-signatures` A signature scheme for profiles that travel
