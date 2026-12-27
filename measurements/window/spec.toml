@@ -11,7 +11,7 @@ observe = [
   {name="sliding",pointer="/sliding",unit="bytes",better="lower"},
 ]
 [grid]
-tokens = [256, 2048]
+tokens = [512, 2048]
 cache = ["f16", "q8_0", "q4_0"]
 [conditions]
 item = "chrysopoet/recipebook/sliding-window-and-other-hybrid-caches"
