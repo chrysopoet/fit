@@ -7,6 +7,38 @@ use recipebook_mlx::{MlxFiles, MAX_CONFIG_BYTES};
 use recipebook_testkit::{model_file_contract, ModelFileCase};
 use serde_json::{json, Value};
 
+#[test]
+fn reader_snapshot() {
+    let facts = read(&with("num_hidden_layers", json!(2))).unwrap();
+    assert_eq!(facts.reader, recipebook_mlx::READER);
+    // Keep the version with its complete output. A changed reader needs a new snapshot.
+    let expected = recipebook::FileFacts {
+        reader: "mlx/1".into(),
+        size_bytes: 328,
+        structure: recipebook::ModelStructure {
+            architecture: "qwen3".into(),
+            trained_context: 40960,
+            expert_count: 0,
+            license: None,
+            chat: None,
+            embedding: None,
+            cache_types: vec![CacheType::F16],
+            layers: Some(vec![
+                LayerKind::Attention {
+                    kv_heads: 8,
+                    key_length: 128,
+                    value_length: 128,
+                    window: None,
+                };
+                2
+            ]),
+            vocabulary_size: Some(151936),
+            hidden_size: Some(1024),
+        },
+    };
+    assert_eq!(facts, expected);
+}
+
 /// The `config.json` of the small model the ADR was checked against.
 fn qwen3_config() -> Value {
     json!({
