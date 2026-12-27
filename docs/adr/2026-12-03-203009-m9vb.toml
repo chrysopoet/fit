@@ -1,2 +1,7 @@
 area = "data"
 needs = ["chrysopoet/recipebook/r3kq"]
+
+[[claim]]
+id = "c1"
+text = "Gemma 3 and Gemma 4 identify rotating caches and count shared KV buffers once, rejecting incomplete layouts."
+check = "test crates/recipebook-mlx/tests/mlx.rs::gemma_rotates_local_caches_and_counts_shared_layers_once"

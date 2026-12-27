@@ -1,12 +1,14 @@
 //! The mapping from a GGUF header's entries to a model's structure. It is the one place that knows
-//! the key names. Two shapes are understood, and checked against llama.cpp's own logs for the
+//! the key names. Three shapes are understood, and checked against llama.cpp's own logs for the
 //! models named in the tests:
 //!
 //! - **Dense:** every layer is attention with a cache, over the layers the file counts.
 //! - **Hybrid:** layers alternate between recurrent and attention, one attention layer in every
 //!   `full_attention_interval`, and the layers of a next-token head are left out.
 //!
-//! An architecture with a sliding window, a compressed cache or a recurrent state of another shape
+//! - **Gemma 4:** explicit full and sliding attention layers without shared KV.
+//!
+//! Another sliding window, a compressed cache or a recurrent state of another shape
 //! is not understood: its layers are absent, so the facts that need them are absent too.
 
 use recipebook::{CacheType, LayerKind, ModelStructure};
@@ -22,7 +24,7 @@ const MAX_LAYERS: u64 = 1 << 14;
 const MAX_DIMENSION: u64 = 1 << 24;
 
 /// The part of a key after the architecture's name, for the keys that are read.
-const SUFFIXES: [&str; 21] = [
+const SUFFIXES: [&str; 23] = [
     "block_count",
     "context_length",
     "embedding_length",
@@ -37,6 +39,8 @@ const SUFFIXES: [&str; 21] = [
     "attention.sliding_window_pattern",
     "attention.kv_lora_rank",
     "attention.key_length_swa",
+    "attention.value_length_swa",
+    "attention.shared_kv_layers",
     "ssm.conv_kernel",
     "ssm.inner_size",
     "ssm.state_size",
@@ -95,6 +99,8 @@ pub fn structure(entries: &Entries) -> Result<ModelStructure, StructureError> {
         "attention.sliding_window_pattern",
         "attention.kv_lora_rank",
         "attention.key_length_swa",
+        "attention.value_length_swa",
+        "attention.shared_kv_layers",
         "wkv.head_size",
     ]
     .iter()
@@ -111,7 +117,18 @@ pub fn structure(entries: &Entries) -> Result<ModelStructure, StructureError> {
     // An interval of full-attention layers with no recurrent keys says the other layers are
     // something this reader does not know, so no figure is given rather than a wrong one.
     let unknown_cache = unknown_cache || (has("full_attention_interval") && !recurrent);
-    let layers = if unknown_cache {
+    let layers = if architecture == "gemma4" {
+        if recurrent
+            || has("full_attention_interval")
+            || has("attention.kv_lora_rank")
+            || has("wkv.head_size")
+            || has("nextn_predict_layers")
+        {
+            None
+        } else {
+            gemma_layers(entries, block_count, trained_context)
+        }
+    } else if unknown_cache {
         None
     } else if recurrent {
         hybrid_layers(&architecture, entries, block_count)
@@ -149,6 +166,46 @@ fn per_layer(entries: &Entries, key: &str, layers: u64) -> Option<Vec<u64>> {
         Kept::Uints(list) if list.len() as u64 == layers => Some(list.clone()),
         _ => None,
     }
+}
+
+/// The pattern selects both the cache length and the head widths. Shared layers need a
+/// separate rule for which layer owns the storage.
+fn gemma_layers(entries: &Entries, count: u64, context: u64) -> Option<Vec<LayerKind>> {
+    let field = |name| entries.get(&format!("gemma4.attention.{name}"));
+    let dimension = |name| match field(name)? {
+        Kept::Uint(n) if (1..=MAX_DIMENSION).contains(n) => Some(*n),
+        _ => None,
+    };
+    let Kept::Bools(pattern) = field("sliding_window_pattern")? else {
+        return None;
+    };
+    let window = dimension("sliding_window")?;
+    if field("shared_kv_layers") != Some(&Kept::Uint(0))
+        || window > context
+        || pattern.len() != count as usize
+        || !pattern.contains(&true)
+        || !pattern.contains(&false)
+    {
+        return None;
+    }
+    let heads = per_layer(entries, "gemma4.attention.head_count_kv", count)?;
+    let queries = dimension("head_count")?;
+    let full = (dimension("key_length")?, dimension("value_length")?);
+    let local = (dimension("key_length_swa")?, dimension("value_length_swa")?);
+    let mut layers = Vec::with_capacity(pattern.len());
+    for (&sliding, kv_heads) in pattern.iter().zip(heads) {
+        if kv_heads == 0 || !queries.is_multiple_of(kv_heads) {
+            return None;
+        }
+        let (key_length, value_length) = if sliding { local } else { full };
+        layers.push(LayerKind::Attention {
+            kv_heads,
+            key_length,
+            value_length,
+            window: sliding.then_some(window),
+        });
+    }
+    Some(layers)
 }
 
 fn dense_layers(arch: &str, entries: &Entries, block_count: u64) -> Option<Vec<LayerKind>> {

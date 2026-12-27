@@ -20,7 +20,7 @@ Two shapes are understood, and checked against llama.cpp's own logs:
 - **Dense:** every layer has a cache.
 - **Hybrid:** one attention layer in every `full_attention_interval`, the others recurrent, and the layers of a next-token head left out.
 
-An architecture with a sliding window, a compressed cache or another recurrent shape has no layers: the facts that need them are absent.
+The GGUF reader also recognizes Gemma 4 when its header gives a complete boolean window pattern, separate full and sliding dimensions and zero shared KV layers. Call `ModelStructure::cache_bytes_for_slots` with the full and sliding slot counts allocated by the engine. A sliding layer rules out a constant cost per token and unrestricted dense prefix reuse. See the [runtime checks](../../measurements/window/README.md). Other sliding layouts, compressed caches and unknown recurrent shapes still have no layers.
 
 ## What it refuses
 

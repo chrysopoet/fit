@@ -2,7 +2,8 @@
 //! knows the key names. A model that also reads images is read from its `text_config`. Two shapes
 //! are understood, each checked against what `mlx-lm` holds for a real model: the dense shape, in
 //! which every layer has a cache of keys and values in the model's 16-bit type (ADR m9vb), and the
-//! hybrid shape of gated delta networks between attention layers (ADR m9vb). Any other sliding
+//! hybrid shape of gated delta networks between attention layers (ADR m9vb). Gemma 3 and 4
+//! sliding layouts are checked with the runtime cache classes. Any other sliding
 //! window, layer list, linear-attention or state-space key, or compressed cache is not understood:
 //! its layers are absent, so the facts that need them are too.
 
@@ -38,9 +39,11 @@ pub(crate) fn depth(value: &Value) -> usize {
 fn not_understood(config: &Map<String, Value>) -> bool {
     let sliding = config.get("sliding_window").is_some_and(|v| !v.is_null())
         && config.get("use_sliding_window") != Some(&Value::Bool(false));
-    sliding
-        || config.contains_key("layer_types")
-        || config.contains_key("kv_lora_rank")
+    sliding || config.contains_key("layer_types") || other_cache(config)
+}
+
+fn other_cache(config: &Map<String, Value>) -> bool {
+    config.contains_key("kv_lora_rank")
         || config.contains_key("full_attention_interval")
         || config.keys().any(|k| {
             k.starts_with("linear_")
@@ -93,7 +96,17 @@ pub fn structure(bytes: &[u8]) -> Result<ModelStructure, ConfigError> {
         .max()
         .unwrap_or(0);
 
-    let layers = if config.contains_key("linear_conv_kernel_dim") {
+    let layers = if matches!(
+        architecture.as_str(),
+        "gemma3" | "gemma3_text" | "gemma4" | "gemma4_text"
+    ) {
+        gemma_layers(
+            config,
+            block_count,
+            trained_context,
+            architecture.starts_with("gemma4"),
+        )
+    } else if config.contains_key("linear_conv_kernel_dim") {
         hybrid_layers(config, block_count)
     } else if not_understood(config) {
         None
@@ -126,6 +139,76 @@ fn dimension(config: &Map<String, Value>, key: &str) -> Result<Option<u64>, ()> 
             .map(Some)
             .ok_or(()),
     }
+}
+
+/// Gemma 3 rotates by interval. Gemma 4 can name the attention kind at each position,
+/// and its final shared layers reuse earlier buffers of the same kind.
+fn gemma_layers(
+    config: &Map<String, Value>,
+    count: u64,
+    context: u64,
+    fourth: bool,
+) -> Option<Vec<LayerKind>> {
+    if other_cache(config)
+        || config.get("use_sliding_window").is_some_and(|v| v != true)
+        || (!fourth && config.contains_key("num_kv_shared_layers"))
+    {
+        return None;
+    }
+    let need = |key| dimension(config, key).ok().flatten();
+    let window = need("sliding_window").filter(|w| *w <= context)?;
+    let heads = need("num_attention_heads")?;
+    let local_heads = need("num_key_value_heads")?;
+    let local_width = need("head_dim")?;
+    let (owned, global_heads, global_width) = if fourth {
+        let owned = count.checked_sub(config.get("num_kv_shared_layers")?.as_u64()?)?;
+        let global = match config.get("attention_k_eq_v") {
+            Some(Value::Bool(true)) => dimension(config, "num_global_key_value_heads")
+                .ok()?
+                .unwrap_or(local_heads),
+            None | Some(Value::Bool(false)) => local_heads,
+            _ => return None,
+        };
+        (owned, global, need("global_head_dim")?)
+    } else {
+        (count, local_heads, local_width)
+    };
+    if !heads.is_multiple_of(local_heads) || !heads.is_multiple_of(global_heads) {
+        return None;
+    }
+    let interval = match config.get("layer_types") {
+        None | Some(Value::Null) => Some(need("sliding_window_pattern")?),
+        Some(Value::Array(types)) if fourth && types.len() as u64 == count => None,
+        _ => return None,
+    };
+    let mut layers = Vec::with_capacity(count as usize);
+    let mut seen = [false; 2];
+    for i in 0..count {
+        let full = match interval {
+            Some(step) => (i + 1).is_multiple_of(step),
+            None => match config.get("layer_types")?.get(i as usize)?.as_str()? {
+                "full_attention" => true,
+                "sliding_attention" => false,
+                _ => return None,
+            },
+        };
+        if i >= owned {
+            if !seen[usize::from(full)] {
+                return None;
+            }
+            layers.push(LayerKind::Stateless);
+            continue;
+        }
+        seen[usize::from(full)] = true;
+        let width = if full { global_width } else { local_width };
+        layers.push(LayerKind::Attention {
+            kv_heads: if full { global_heads } else { local_heads },
+            key_length: width,
+            value_length: width,
+            window: (!full).then_some(window),
+        });
+    }
+    (seen == [true, true]).then_some(layers)
 }
 
 fn dense_layers(config: &Map<String, Value>, block_count: u64) -> Option<Vec<LayerKind>> {

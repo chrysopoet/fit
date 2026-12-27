@@ -139,3 +139,8 @@ check = "test crates/recipebook-cli/tests/architecture.rs::every_crate_depends_o
 id = "c28"
 text = "A consumer can look up facts, record a speed and retrieve it without the CLI."
 check = "test crates/recipebook-consumer/tests/consumer.rs::a_product_finds_facts_records_a_speed_and_reads_it_back_with_the_libraries_alone"
+
+[[claim]]
+id = "c29"
+text = "Gemma 4 accepts only a complete unshared layout and sizes sliding and full KV allocations separately without claiming dense prefix reuse."
+check = "test crates/recipebook-gguf/tests/structure.rs::gemma_uses_separate_slots_and_widths_without_claiming_dense_reuse"

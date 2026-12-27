@@ -27,7 +27,7 @@ pub struct GgufFiles;
 
 /// This reader and its version, the `reader` of the facts it gives. Raise the number with any
 /// change to what [`GgufFiles`] reads from a header, so facts an older reader kept are read again.
-pub const READER: &str = "gguf/1";
+pub const READER: &str = "gguf/2";
 
 fn unreadable(path: &Path, e: &std::io::Error) -> Error {
     Error::UnreadableFile {

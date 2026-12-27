@@ -14,7 +14,7 @@ fn reader_snapshot() {
     assert_eq!(facts.reader, recipebook_gguf::READER);
     // Keep the version with its complete output. A changed reader needs a new snapshot.
     let expected = recipebook::FileFacts {
-        reader: "gguf/1".into(),
+        reader: "gguf/2".into(),
         size_bytes: 314,
         structure: recipebook::ModelStructure {
             architecture: "qwen3".into(),
@@ -191,6 +191,55 @@ fn a_model_that_is_hybrid_but_does_not_say_how_often_has_no_layers() {
         "not understood, so absent and not guessed"
     );
     assert_eq!(s.trained_context, 100, "what the header does say stays");
+}
+
+#[test]
+fn gemma_uses_separate_slots_and_widths_without_claiming_dense_reuse() {
+    let mut entries = vec![
+        ("block_count", V::U32(2)),
+        ("context_length", V::U32(4096)),
+        ("attention.head_count", V::U32(16)),
+        ("attention.head_count_kv", V::ArrU32(vec![8, 1])),
+        ("attention.key_length", V::U32(512)),
+        ("attention.value_length", V::U32(512)),
+        ("attention.key_length_swa", V::U32(256)),
+        ("attention.value_length_swa", V::U32(256)),
+        ("attention.sliding_window", V::U32(1024)),
+        (
+            "attention.sliding_window_pattern",
+            V::ArrBool(vec![true, false]),
+        ),
+        ("attention.shared_kv_layers", V::U32(0)),
+    ];
+    let parse = |values: &[(&str, V)]| read(&model("gemma4", values)).unwrap().structure;
+    let s = parse(&entries);
+    assert_eq!(s.prefix_reuse(), None);
+    assert_eq!(s.cache_bytes_per_token(CacheType::F16), None);
+    assert_eq!(
+        s.cache_bytes_for_slots(CacheType::F16, 4096, Some(1536)),
+        Some(8192 * 1536 + 2048 * 4096)
+    );
+    assert_eq!(
+        s.cache_bytes_for_slots(CacheType::F16, u64::MAX, Some(1)),
+        None
+    );
+    for (i, bad) in [
+        (3, V::ArrU32(vec![8])),
+        (3, V::ArrU32(vec![8, 0])),
+        (7, V::U32(0)),
+        (8, V::U32(4097)),
+        (9, V::ArrBool(vec![false])),
+        (10, V::U32(1)),
+    ] {
+        let old = std::mem::replace(&mut entries[i].1, bad);
+        assert!(parse(&entries).layers.is_none());
+        entries[i].1 = old;
+    }
+    for i in 2..entries.len() {
+        let old = entries.remove(i);
+        assert!(parse(&entries).layers.is_none());
+        entries.insert(i, old);
+    }
 }
 
 #[test]

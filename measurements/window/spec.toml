@@ -1,0 +1,20 @@
+spec = 1
+measurement = "recipebook-window"
+group = "{tokens}-{cache}"
+command = ["python3", "measurements/window/verify.py", "{tokens}", "{cache}"]
+repeat = 1
+warmup = 0
+timeout = "100s"
+observe = [
+  {name="verified",pointer="/verified",kind="flag",equals=true},
+  {name="full",pointer="/full",unit="bytes",better="lower"},
+  {name="sliding",pointer="/sliding",unit="bytes",better="lower"},
+]
+[grid]
+tokens = [512, 2048]
+cache = ["f16", "q8_0", "q4_0"]
+[conditions]
+item = "chrysopoet/recipebook/sliding-window-and-other-hybrid-caches"
+runtime = "llama-b13580"
+[conditions_from]
+revision = ["git","rev-parse","HEAD"]
