@@ -106,7 +106,7 @@ fn the_cache_of_a_real_mlx_model_equals_what_mlx_holds_and_its_identity_is_pinne
     );
     assert_eq!(
         facts.structure.embedding, None,
-        "an MLX folder does not say"
+        "this model has no pooling declaration"
     );
 
     match std::env::var("RECIPEBOOK_MLX_PYTHON") {

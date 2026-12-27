@@ -20,7 +20,7 @@ Facts found by reading MLX models and running them with `mlx-lm`:
 - **A model folder is identified by the SHA-256 of a manifest:** for `config.json` and for each `*.safetensors` file, sorted by name, one line `<name>\t<SHA-256 of the file>\n`. The index file and the tokenizer's files are left out: they do not change what the model is, or its speed.
 - **A folder with no `config.json`, or with no `*.safetensors` file,** is not an MLX model.
 - **The size of a model** is the total size of the same files.
-- **The stamp** of a folder is its real path, the total size, and the newest modification time of those files, so a changed file makes the identity be worked out again. It also covers `tokenizer_config.json` and `chat_template.jinja`, so the facts are read again when the template changes, while the identity does not change.
+- **The stamp** of a folder is its real path, the total size, and the newest modification time of those files, so a changed file makes the identity be worked out again. It also covers `tokenizer_config.json`, `chat_template.jinja` and `modules.json`. A newer metadata file refreshes the facts without changing the model identity.
 
 ### Which adapter reads a path
 

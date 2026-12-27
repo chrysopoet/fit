@@ -36,7 +36,7 @@ Five facts, all flags, of the file layer:
 
 - **They are what the template says,** found by searching its text. A template that does the same in other words is not detected. A recommended profile can override a flag, as any fact of the file.
 - **A file with no template, or one over 1 MiB, has no template facts.** They are absent, not false, so a caller can tell "does not say" from "says no". A caller that needs a flag takes its own default.
-- **`embedding_model` is present for a GGUF file,** true or false. It is absent for an MLX folder, which does not say.
+- **`embedding_model` is present for a GGUF file,** true or false. For MLX, read the optional `modules.json` up to 1 MiB and nesting depth 8. Require an array of modules with string `type` fields. An exact `sentence_transformers.models.Pooling` declaration gives true. Otherwise the fact is absent. Never load a declared module or follow its path.
 - **One function in the core** takes a template's text and gives the four flags. It is the only place that knows the phrases. The adapters find the text, and the core decides what it says, so every format gets the same answer.
 - **The structure of a model** has a `chat` part, the four flags or none, and an `embedding` part, a flag or none. The store keeps them with the rest of the file's facts.
 
@@ -47,7 +47,7 @@ Five facts, all flags, of the file layer:
 
 ### Files that are read again
 
-- **A file's facts are read again whenever its identity had to be worked out again,** that is, when its stamp is new. An MLX folder's stamp covers its template files (ADR m9vb), so a changed template reaches the facts under the same identity.
+- **A file's facts are read again whenever its identity had to be worked out again,** that is, when its stamp is new. An MLX folder's stamp covers template files and `modules.json` (ADR m9vb). A new stamp refreshes these facts under the same identity.
 
 ### Vocabulary and hidden size
 
