@@ -63,15 +63,6 @@ Defined by the product that collects recommendations.
 '''
 
 [[item]]
-id = "chrysopoet/recipebook/quantized-mlx-caches"
-horizon = "later"
-title = "Quantized MLX caches: their cache types and sizes"
-adr = ["chrysopoet/recipebook/m9vb"]
-design = '''
-Decided with the first product that runs one, with the sizes checked against MLX.
-'''
-
-[[item]]
 id = "chrysopoet/recipebook/recommended-catalog"
 horizon = "later"
 title = "Verify provenance before importing a profile"

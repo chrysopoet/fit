@@ -45,8 +45,8 @@ body = '''
 
 ### What a format says about a cache type
 
-- **A structure says which cache types its numbers hold for.** GGUF files: `f16`, `q8_0` and `q4_0`. MLX folders: `f16` only, which is MLX's default cache in the model's 16-bit type. For another cache type the cache fact is absent, not estimated.
-- **The condition `cache_type`** has three values, `f16`, `q8_0` and `q4_0`. An MLX quantized cache is none of them, so it has no value and no cache fact.
+- **A structure says which cache types its numbers hold for.** GGUF files: `f16`, `q8_0` and `q4_0`. MLX folders default to `f16`. Plain dense layers with head widths divisible by 64 also support `mlx_q8_g64` and `mlx_q4_g64`.
+- **The condition `cache_type`** distinguishes MLX affine groups from GGUF blocks. For each 64 values within a head, count 64 or 32 packed bytes plus two bytes each for scale and bias. A conversion can retain the original f16 array while allocating the new payload. See [runtime checks](../../measurements/affine/README.md).
 
 ### Which MLX architectures are understood
 
@@ -92,8 +92,8 @@ body = """
 
 **Negative**
 - Hashing a folder reads every weight file once, as a GGUF file is read.
-- An MLX quantized cache has no fact.
-- Sliding-window MLX models, and hybrid shapes other than gated delta networks (such as state-space layers), have no cache fact.
+- MLX affine figures exclude other group sizes, rotating attention and recurrent layers.
+- A sliding cache has no constant bytes per token. For supported Gemma layouts use the separate allocated slot counts.
 - The port has one more call, so every adapter and fake has it.
 
 """
@@ -242,7 +242,7 @@ Named under organisation ADR kftc.
 - **Plain files, versioned.** One JSON file for each model, named by its SHA-256, holding its recommended values and its records. The file carries a format version, and an unknown version is refused, not guessed. The format is described by the `schema` command.
 - **The files are readable by their owner only,** on systems that have such a mode. No secret is stored, and `record` stores no command line.
 - **Hashing a large file is slow,** so the SHA-256 of a file is kept with its size and modification time and reused while they are unchanged.
-- **The facts read from a file are derived data, kept with what read them.** Each `ModelFile` adapter names its reader and a version (`gguf/2`, `mlx/3`), raised with any change to what it reads. A lookup by file reads the header again when the stamp is new or when the kept facts name another reader, so a reader that learns more is never shadowed by what an older one kept. Facts kept before readers were recorded have none, and are read again. A header read is cheap; the SHA-256, the costly part, depends only on the bytes and is not redone. The store's format version stays a refusal: a model's file also holds its records and recommended facts, which are source data and are never dropped to rebuild.
+- **The facts read from a file are derived data, kept with what read them.** Each `ModelFile` adapter names its reader and a version (`gguf/2`, `mlx/4`), raised with any change to what it reads. A lookup by file reads the header again when the stamp is new or when the kept facts name another reader, so a reader that learns more is never shadowed by what an older one kept. Facts kept before readers were recorded have none, and are read again. A header read is cheap; the SHA-256, the costly part, depends only on the bytes and is not redone. The store's format version stays a refusal: a model's file also holds its records and recommended facts, which are source data and are never dropped to rebuild.
 
 ### Untrusted input
 

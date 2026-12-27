@@ -113,6 +113,17 @@ pub fn structure(bytes: &[u8]) -> Result<ModelStructure, ConfigError> {
     } else {
         dense_layers(config, block_count)
     };
+    let mut cache_types = vec![CacheType::F16];
+    if layers.as_ref().is_some_and(|layers| {
+        layers.iter().all(|l| {
+            matches!(l,
+                LayerKind::Attention { key_length, value_length, window: None, .. }
+                    if key_length.is_multiple_of(64) && value_length.is_multiple_of(64)
+            )
+        })
+    }) {
+        cache_types.extend([CacheType::MlxQ8G64, CacheType::MlxQ4G64]);
+    }
     Ok(ModelStructure {
         architecture,
         trained_context,
@@ -120,7 +131,7 @@ pub fn structure(bytes: &[u8]) -> Result<ModelStructure, ConfigError> {
         license: None,
         chat: None,
         embedding: None,
-        cache_types: vec![CacheType::F16],
+        cache_types,
         layers,
         // A value that is not a usable dimension is not stated, so its fact is absent (ADR t6fn).
         vocabulary_size: dimension(config, "vocab_size").ok().flatten(),

@@ -13,7 +13,7 @@ fn reader_snapshot() {
     assert_eq!(facts.reader, recipebook_mlx::READER);
     // Keep the version with its complete output. A changed reader needs a new snapshot.
     let expected = recipebook::FileFacts {
-        reader: "mlx/3".into(),
+        reader: "mlx/4".into(),
         size_bytes: 328,
         structure: recipebook::ModelStructure {
             architecture: "qwen3".into(),
@@ -22,7 +22,7 @@ fn reader_snapshot() {
             license: None,
             chat: None,
             embedding: None,
-            cache_types: vec![CacheType::F16],
+            cache_types: vec![CacheType::F16, CacheType::MlxQ8G64, CacheType::MlxQ4G64],
             layers: Some(vec![
                 LayerKind::Attention {
                     kv_heads: 8,
@@ -97,6 +97,24 @@ fn a_dense_model_has_a_16_bit_cache_in_every_layer() {
     );
     assert_eq!(s.cache_bytes_per_token(CacheType::Q4_0), None);
     assert_eq!(s.recurrent_state_bytes(), None);
+}
+
+#[test]
+fn affine_groups_are_per_head_and_do_not_apply_to_rotating_or_partial_rows() {
+    let s = read(&qwen3_config()).unwrap().structure;
+    for (name, bytes) in [("mlx_q8_g64", 68), ("mlx_q4_g64", 36)] {
+        let cache = CacheType::parse(name).unwrap();
+        assert_eq!(s.cache_bytes_per_token(cache), Some(28 * 8 * 2 * 2 * bytes));
+        let short = read(&with("head_dim", json!(32))).unwrap().structure;
+        assert_eq!(short.cache_bytes_per_token(cache), None);
+        let mut rotating = with("sliding_window", json!(512));
+        rotating["model_type"] = json!("gemma3_text");
+        rotating["use_sliding_window"] = json!(true);
+        rotating["sliding_window_pattern"] = json!(2);
+        let window = read(&rotating).unwrap().structure;
+        assert!(window.layers.is_some());
+        assert_eq!(window.cache_bytes_for_slots(cache, 1024, Some(512)), None);
+    }
 }
 
 #[test]
@@ -449,7 +467,7 @@ fn mlx_folders_pass_the_model_file_contract() {
             chat: None,
             embedding: None,
             license: None,
-            cache_types: vec![CacheType::F16],
+            cache_types: vec![CacheType::F16, CacheType::MlxQ8G64, CacheType::MlxQ4G64],
             layers: Some(vec![
                 LayerKind::Attention {
                     kv_heads: 8,
