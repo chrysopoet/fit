@@ -9,7 +9,7 @@ fn allowed(crate_name: &str) -> &'static [&'static str] {
     match crate_name {
         "recipebook" => &[],
         "recipebook-gguf" | "recipebook-mlx" | "recipebook-fs" | "recipebook-profile"
-        | "recipebook-testkit" => &["recipebook"],
+        | "recipebook-fit" | "recipebook-testkit" => &["recipebook"],
         // A stand-in for a product that uses recipebook: its tests do the using.
         "recipebook-consumer" => &[],
         "recipebook-cli" => &[
@@ -18,6 +18,7 @@ fn allowed(crate_name: &str) -> &'static [&'static str] {
             "recipebook-mlx",
             "recipebook-fs",
             "recipebook-profile",
+            "recipebook-fit",
         ],
         other => panic!("crate '{other}' has no dependency rule; add one with its ADR"),
     }
@@ -60,7 +61,7 @@ fn every_crate_depends_only_on_its_allowed_crates() {
         );
         checked += 1;
     }
-    assert_eq!(checked, 8, "ADR r3kq lists eight crates");
+    assert_eq!(checked, 9, "recipebook workspace lists nine crates");
 }
 
 #[test]
@@ -91,6 +92,7 @@ fn every_library_crate_warns_on_missing_docs() {
         "recipebook-mlx",
         "recipebook-fs",
         "recipebook-profile",
+        "recipebook-fit",
         "recipebook-testkit",
     ] {
         let src = fs::read_to_string(

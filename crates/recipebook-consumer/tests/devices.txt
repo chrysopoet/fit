@@ -1,0 +1,4 @@
+# seed 27. Synthetic bytes, units, bytes/s and nanoseconds. One independent memory pool per row.
+# id capacity reserve fixed replica staging per_unit transfer_per_unit bandwidth max_units transfer_ns_per_unit
+a 50 10 10 10 5 5 1024 1024000 3 1000000
+b 80 10 10 10 5 5 1024 2048000 9 500000

@@ -1,0 +1,23 @@
+spec = 1
+measurement = "proportion-mlx-pool"
+group = "{tokens}-{policy}"
+command = ["python3","measurements/fit/pool/probe.py","{tokens}","{policy}"]
+repeat = 3
+warmup = 0
+order = "interleaved"
+timeout = "45s"
+observe = [
+  {name="verified",pointer="/verified",kind="flag",equals=true},
+  {name="peak_live",pointer="/peak",unit="bytes",better="lower"},
+  {name="active",pointer="/active",unit="bytes",better="lower"},
+  {name="retained",pointer="/retained",unit="bytes",better="lower"},
+  {name="old_and_new",pointer="/payloads",unit="bytes",better="lower"},
+]
+[grid]
+tokens = [8192,16384]
+policy = ["default","zero"]
+[conditions]
+item = "chrysopoet/proportion/mlx-pool-limit"
+engine = "mlx-lm 0.32.2 mlx 0.32.5"
+[conditions_from]
+revision = ["git","rev-parse","HEAD"]

@@ -1,0 +1,34 @@
+# One offline service at a time, 4 GiB, five minutes for 18 local requests.
+spec = 1
+measurement = "proportion-mlx-smollm"
+group = "{context}-{step}"
+repeat = 3
+warmup = 0
+order = "interleaved"
+timeout = "45s"
+[conditions]
+item = "chrysopoet/proportion/buffer-rule-by-model"
+engine = "mlx-lm 0.32.2 mlx 0.32.5"
+model = "HuggingFaceTB/SmolLM2-135M 93efa2f097d58c2a74874c7e644dbc9b0cee75a2"
+cache = "default 16-bit"
+[conditions_from]
+revision = ["git", "rev-parse", "HEAD"]
+weights = ["sh", "-c", "shasum -a 256 \"$MODEL/model.safetensors\" | cut -d ' ' -f1"]
+[grid]
+context = [2048, 4096]
+step = [512, 1024, 2048]
+[service]
+command = ["sh", "-ec", "exec mlx_lm.server --model \"$MODEL\" --host 127.0.0.1 --port 18082 --prefill-step-size {step}"]
+ready = "http://127.0.0.1:18082/health"
+ready_timeout = "35s"
+lifetime = "run"
+[http]
+url = "http://127.0.0.1:18082/v1/completions"
+method = "POST"
+body_file = "../../proportion/prompts/{context}.json"
+[[prediction]]
+name = "proportion_estimate"
+of = "service_peak_footprint"
+command = ["sh", "-ec", "exec target/debug/recipebook check \"$MODEL\" --engine mlx --context {context} --prefill-step {step} --budget 4GiB --json"]
+value = "/estimate/total_bytes"
+unit = "bytes"

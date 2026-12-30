@@ -1,0 +1,30 @@
+spec = 1
+measurement = "proportion-mlx-affine"
+group = "{bits}-{step}"
+repeat = 1
+warmup = 0
+timeout = "90s"
+[conditions]
+item = "chrysopoet/proportion/mlx-quantized-cache"
+engine = "mlx-lm 0.32.2 mlx 0.32.5"
+model = "synthetic-qwen3-2x256"
+[conditions_from]
+revision = ["git","rev-parse","HEAD"]
+[grid]
+bits = [4,8]
+step = [512,1024,2048]
+[service]
+command = ["sh","measurements/fit/affine/serve.sh","{bits}","{step}"]
+ready = "http://127.0.0.1:18082/health"
+ready_timeout = "45s"
+lifetime = "run"
+[http]
+url = "http://127.0.0.1:18082/v1/completions"
+method = "POST"
+body_file = "measurements/fit/affine/prompt.json"
+[[prediction]]
+name = "proportion_estimate"
+of = "service_peak_footprint"
+command = ["sh","measurements/fit/affine/estimate.sh","{bits}","{step}"]
+value = "/estimate/total_bytes"
+unit = "bytes"

@@ -1,0 +1,23 @@
+spec = 1
+measurement = "proportion-depth"
+group = "{model}-{mode}-{depth}-{fresh}"
+command = ["python3","measurements/fit/depth/bench.py","{model}","{mode}","{depth}","{fresh}"]
+repeat = 3
+warmup = 0
+order = "interleaved"
+timeout = "70s"
+observe = [
+  {name="verified",pointer="/verified",kind="flag",equals=true},
+  {name="prefill_ns",pointer="/elapsed",unit="ns",better="lower"},
+]
+[grid]
+model = ["dense","hybrid"]
+mode = ["cold","warm"]
+depth = ["0","256","512","1024"]
+fresh = ["64","128"]
+[conditions]
+item = "chrysopoet/proportion/depth-cost"
+cache = "f16"
+runtime = "llama-b13580 5e6424ef9"
+[conditions_from]
+revision = ["git","rev-parse","HEAD"]

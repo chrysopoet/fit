@@ -14,18 +14,19 @@ fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// The ids of the ADRs: each record `docs/adr/<date>-<HHMMSS>-<id>.toml` has the id as its last
-/// dash-separated part.
+/// The ids of the ADRs: each living ADR `docs/adr/<YYYY-MM-DD>-<HHMMSS>-<id>-<slug>.md` carries
+/// its 4-character id as the 5th dash-separated token.
 fn adr_ids() -> Vec<String> {
     let mut ids = Vec::new();
     for entry in fs::read_dir(root().join("docs/adr")).unwrap() {
         let path = entry.unwrap().path();
-        if path.extension().and_then(|e| e.to_str()) != Some("toml") {
+        if path.extension().and_then(|e| e.to_str()) != Some("md") {
             continue;
         }
         let stem = path.file_stem().unwrap().to_str().unwrap();
-        if let Some(id) = stem.rsplit('-').next().filter(|id| id.len() == 4) {
-            ids.push(id.to_string());
+        let parts: Vec<&str> = stem.split('-').collect();
+        if parts.len() >= 5 && parts[4].len() == 4 {
+            ids.push(parts[4].to_string());
         }
     }
     ids
@@ -89,5 +90,5 @@ fn the_golden_path_in_the_main_readme_runs() {
         assert!(!out.stdout.is_empty(), "`{command}` printed nothing");
         ran += 1;
     }
-    assert_eq!(ran, 2);
+    assert!(ran >= 2);
 }

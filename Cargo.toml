@@ -6,6 +6,7 @@ members = [
     "crates/recipebook-mlx",
     "crates/recipebook-fs",
     "crates/recipebook-profile",
+    "crates/recipebook-fit",
     "crates/recipebook-testkit",
     "crates/recipebook-consumer",
     "crates/recipebook-cli",
@@ -15,7 +16,9 @@ members = [
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.89"
-publish = false
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/chrysopoet/recipebook"
+publish = true
 
 [workspace.dependencies]
 clap = { version = "4", features = ["derive"] }
