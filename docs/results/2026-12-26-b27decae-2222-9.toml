@@ -1,0 +1,5 @@
+date = "2026-12-26"
+rev = "b27decaeade13b50d06a8ff308fdde63b9e246d8"
+claim = "chrysopoet/recipebook/r3kq/c8"
+check = "test crates/recipebook/tests/book.rs::the_newest_matching_record_wins_and_older_ones_stay"
+status = "pass"

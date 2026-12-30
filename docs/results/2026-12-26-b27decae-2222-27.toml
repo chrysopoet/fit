@@ -1,0 +1,5 @@
+date = "2026-12-26"
+rev = "b27decaeade13b50d06a8ff308fdde63b9e246d8"
+claim = "chrysopoet/recipebook/r3kq/c26"
+check = "test crates/recipebook-cli/tests/cli.rs::the_schema_is_a_snapshot_so_a_change_to_the_interface_shows_in_review"
+status = "pass"

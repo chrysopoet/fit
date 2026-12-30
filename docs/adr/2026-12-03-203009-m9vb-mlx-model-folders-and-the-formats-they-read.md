@@ -1,4 +1,19 @@
-# ADR chrysopoet/recipebook/m9vb: MLX model folders and the formats they read
++++
+id = "chrysopoet/recipebook/m9vb"
+area = "data"
+needs = ["chrysopoet/recipebook/r3kq"]
+
+[[claim]]
+id = "c1"
+text = "Gemma 3 and Gemma 4 identify rotating caches and count shared KV buffers once, rejecting incomplete layouts."
+check = "test crates/recipebook-mlx/tests/mlx.rs::gemma_rotates_local_caches_and_counts_shared_layers_once"
+
+[[claim]]
+id = "c2"
+text = "Dense MLX affine caches include a scale and bias per 64 values within each head and stay unavailable for rotating or incomplete groups."
+check = "test crates/recipebook-mlx/tests/mlx.rs::affine_groups_are_per_head_and_do_not_apply_to_rotating_or_partial_rows"
++++
+# MLX model folders and the formats they read
 
 ## Context
 
@@ -13,7 +28,7 @@ Facts found by reading MLX models and running them with `mlx-lm`:
 - **A model that also reads images** keeps its language model's settings under `text_config`, with `model_type` at the top.
 - **A hybrid model** of gated delta networks between attention layers (for example `qwen3_5`, every fourth layer attention) gives `linear_conv_kernel_dim`, `linear_num_key_heads`, `linear_key_head_dim`, `linear_num_value_heads`, `linear_value_head_dim`, and `full_attention_interval` or `layer_types`. Checked against `mlx-lm`, its attention layers hold the usual cache per token, and each recurrent layer holds a convolution state in the model's 16-bit type and a recurrent state in 32-bit floats. llama.cpp keeps the same values, but its convolution state is 32-bit.
 
-## Decision
+## Current State
 
 ### Identity of a folder
 

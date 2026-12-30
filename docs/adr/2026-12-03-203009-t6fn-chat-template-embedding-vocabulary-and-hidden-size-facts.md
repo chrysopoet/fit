@@ -1,4 +1,19 @@
-# ADR chrysopoet/recipebook/t6fn: Chat-template, embedding, vocabulary and hidden-size facts
++++
+id = "chrysopoet/recipebook/t6fn"
+area = "data"
+needs = ["chrysopoet/recipebook/r3kq", "chrysopoet/recipebook/m9vb"]
+
+[[claim]]
+id = "c1"
+text = "An explicit MLX pooling module supplies the embedding fact without changing model identity"
+check = "test crates/recipebook-mlx/tests/mlx.rs::a_pooling_module_declares_embedding_without_changing_identity"
+
+[[claim]]
+id = "c2"
+text = "Invalid, oversized, deeply nested and ambiguous lists leave embedding unknown"
+check = "test crates/recipebook-mlx/tests/mlx.rs::invalid_or_ambiguous_modules_leave_embedding_unknown"
++++
+# Chat-template, embedding, vocabulary and hidden-size facts
 
 ## Context
 
@@ -20,7 +35,7 @@ Facts found by reading real files:
 - A template is a program in the Jinja language, and it comes from a download. It is untrusted: it can be searched, and it must never be run.
 - The templates of different models say the same things in the same words: `enable_thinking`, `tools`, and a `raise_exception` with a message that roles must alternate, or that a system message must be at the beginning.
 
-## Decision
+## Current State
 
 ### Template and embedding facts
 

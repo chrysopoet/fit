@@ -1,0 +1,5 @@
+date = "2026-12-27"
+rev = "ac9cc0c03ae095f77523eb5363db040423cb5934"
+claim = "chrysopoet/recipebook/t6fn/c2"
+check = "test crates/recipebook-mlx/tests/mlx.rs::invalid_or_ambiguous_modules_leave_embedding_unknown"
+status = "pass"
