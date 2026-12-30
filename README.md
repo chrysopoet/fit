@@ -1,22 +1,23 @@
 # recipebook
 
-recipebook tells you what is known about a model: its memory per token of cache, its context length and its measured speeds, each under the conditions it holds for.
+Model facts and pre-load memory fit. Reads GGUF files and MLX model folders without loading the model, records measured speeds under their conditions, and predicts whether a model and context fit a machine's memory before starting an inference engine.
 
-Part of the [chrysopoet](https://github.com/chrysopoet) family.
+Part of the [chrysopoet](https://github.com/chrysopoet) family. See runnable recipes in [chrysopoet/examples](https://github.com/chrysopoet/examples).
 
-Stage: incubating.
+Stage: public.
 
 ## Why recipebook
 
 - **Facts come from the model's file.** Size, architecture, context length and cache size are read from the file's header, without loading the model.
 - **GGUF files and MLX model folders read alike.** Both kinds of model give the same facts, so a product does not need to know the format of a model.
+- **Predicts RAM and KV-cache fit before loading.** `recipebook check` and `recipebook fit` (via [`recipebook-fit`](crates/recipebook-fit/README.md)) estimate weights, KV cache, recurrent state, and engine buffers for llama.cpp and MLX against the machine's memory or an explicit `--budget`.
 - **Measured values keep their conditions.** Each measured value is kept with the engine, machine and cache it was measured on, and a lookup returns the newest value that matches the conditions asked for.
 - **Chat templates are described.** A model's template is checked for a switch for thinking mode, for handling of tools and for the turn rules it enforces, so a product knows what a prompt may do.
 - **Recommended profiles can be imported.** A product can hand over a recommended profile, and a newer profile from the same source replaces that source's earlier advice.
 
 ### How it works
 
-A model is read by the reader for its format: one for [GGUF files](crates/recipebook-gguf/README.md) and one for [MLX folders](crates/recipebook-mlx/README.md). The [core](crates/recipebook/README.md) turns what a reader finds into facts. A fact can come from three layers: the file, a recommended value, or a measurement. A later layer overrides an earlier one for the same fact.
+A model is read by the reader for its format: one for [GGUF files](crates/recipebook-gguf/README.md) and one for [MLX folders](crates/recipebook-mlx/README.md). The [core](crates/recipebook/README.md) turns what a reader finds into facts, and [`recipebook-fit`](crates/recipebook-fit/README.md) pairs those facts with engine buffer models (llama.cpp and MLX) and machine memory readings to answer `check` and `fit` questions. A fact can come from three layers: the file, a recommended value, or a measurement. A later layer overrides an earlier one for the same fact.
 
 Facts are kept per model, under the SHA-256 of its file, so a renamed file keeps its facts and a changed file does not. Another program measures a model and hands each result over with its conditions; recipebook never runs a model. The store is a folder of plain versioned JSON files, [by default under your home folder](crates/recipebook-fs/README.md).
 
@@ -28,15 +29,17 @@ You need the Rust toolchain, version 1.89 or later. Works on macOS, Linux and Wi
 
 ```sh
 git clone https://github.com/chrysopoet/recipebook
-cd recipebook && cargo install --path crates/recipebook-cli    # puts `recipebook` on your PATH
+cd recipebook && cargo install --locked --path crates/recipebook-cli    # puts `recipebook` on your PATH
 ```
 
 ### Use
 
-Show what the file says about a model, record a speed that another program measured for it, and show again under those conditions. Replace `model.gguf` with any GGUF file.
+Show what the file says about a model, check whether it fits a memory budget, record a speed that another program measured for it, and show again under those conditions. Replace `model.gguf` with any GGUF file.
 
 ```sh
 recipebook show model.gguf                              # facts read from the file, nothing loaded
+recipebook check model.gguf --engine llama.cpp --context 4096 --budget 8GiB
+recipebook fit model.gguf --engine llama.cpp --budget 8GiB
 
 ID=$(recipebook show model.gguf --json | jq -r .model)
 cat <<EOF | recipebook record                           # a speed another program measured
@@ -90,3 +93,5 @@ Run `cargo test -p recipebook-cli --test cli inspect_refresh_and_explain_with_po
 - **Crates:** each part has its own README in [`crates/`](crates/).
 
 ## License
+
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

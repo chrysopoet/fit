@@ -2,3 +2,8 @@
 date = "2026-12-13"
 stage = "incubating"
 note = "seven decisions approved; the adapters are being built"
+
+[[stage]]
+date = "2026-12-30"
+stage = "public"
+note = "Public v0.1.0 release under MIT OR Apache-2.0, including consolidated recipebook-fit."

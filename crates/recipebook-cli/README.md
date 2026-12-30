@@ -7,12 +7,14 @@ The `recipebook` command. It parses arguments, calls the libraries and prints th
 | Command | Does |
 |---|---|
 | `recipebook show FILE` or `show --id SHA256` | The facts known about a model: a GGUF file or an MLX folder. It is read, and kept for later |
+| `recipebook check FILE --context N` | Predicts whether the model at context `N` fits the machine or a given `--budget` |
+| `recipebook fit FILE` | Finds the largest context in range that fits the machine or a given `--budget` |
 | `recipebook record [--input FILE]` | Adds a measured value, from JSON in a file or on standard input |
 | `recipebook import [--input FILE]` | Keeps a recommended profile from JSON in a file or on standard input. A new profile from a source replaces that source's earlier one; one with no facts takes it back |
 | `recipebook list` | The models something is kept for |
 | `recipebook schema` | The JSON Schema of the input and of every `--json` output |
 
-`recipebook --help` prints the flags of each command and a start-here text. `show` takes the conditions as flags (`--engine`, `--machine`, `--cache-type`, …); a fact answers only if it holds under each one given.
+`recipebook --help` prints the flags of each command and a start-here text. `show` takes the conditions as flags (`--engine`, `--machine`, `--cache-type`, …); a fact answers only if it holds under each one given. `check` and `fit` use [`recipebook-fit`](../recipebook-fit/README.md) with `--engine llama.cpp|mlx`, `--budget`, `--cache-type`, `--sequences`, `--prompt-cache`, `--prefill-step`, `--explain`, and `--json`.
 
 ## Output and exit codes
 
@@ -20,9 +22,10 @@ Results go to standard output, errors to standard error as `recipebook: <message
 
 | Exit code | Meaning |
 |---|---|
-| 0 | Done |
-| 1 | A file, the store or the output could not be read or written |
+| 0 | Done (and on `check`/`fit`, the model fits) |
+| 1 | A file, the store, the machine or the output could not be read or written |
 | 2 | The request was wrong: usage, invalid input, an unknown model, a file in no supported format |
+| 3 | `check` or `fit` found the model does not fit the budget (without `--explain`) |
 | 141 | Output closed |
 
 ## A record

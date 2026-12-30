@@ -1,9 +1,11 @@
 [package]
 name = "recipebook-cli"
-description = "The recipebook command: show a model's facts, record a measured value, list models."
+description = "The recipebook command: inspect model facts, record measurements, check pre-load memory fit, and find the largest fitting context."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 publish.workspace = true
 
 [[bin]]
@@ -18,7 +20,9 @@ recipebook-gguf = { path = "../recipebook-gguf" }
 recipebook-profile = { path = "../recipebook-profile" }
 recipebook-mlx = { path = "../recipebook-mlx" }
 recipebook-fs = { path = "../recipebook-fs" }
+recipebook-fit = { path = "../recipebook-fit" }
 
 [dev-dependencies]
+recipebook-fit = { path = "../recipebook-fit", features = ["testkit"] }
 jsonschema = "0.64"
 tempfile = "3"

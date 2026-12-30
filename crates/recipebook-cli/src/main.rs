@@ -2,7 +2,9 @@
 //! rule is in the library crates. The shape of its output is in `recipebook schema`.
 
 mod error;
+mod fit;
 mod schema;
+mod units;
 
 use std::io::{IsTerminal, Read, Write};
 use std::path::PathBuf;
@@ -23,17 +25,24 @@ use error::Failure;
 
 const START_HERE: &str = "\
 Start here:
-  recipebook show model.gguf              what is known about a model, read from its file
-  recipebook show model.gguf --json       the same, as JSON
-  recipebook record --input speed.json    add a measured value (see `recipebook schema` for the input)
-  recipebook import --input profile.json  keep a recommended profile (see `recipebook schema` for the input)
-  recipebook list                         the models something is kept for
+  recipebook show model.gguf                       what is known about a model, read from its file
+  recipebook show model.gguf --json                the same, as JSON
+  recipebook check model.gguf --context 4k         whether a model fits this machine, with the breakdown
+  recipebook fit model.gguf --budget 12GiB         the largest context that fits in 12 GiB
+  recipebook record --input speed.json             add a measured value (see `recipebook schema` for the input)
+  recipebook import --input profile.json           keep a recommended profile (see `recipebook schema` for the input)
+  recipebook list                                  the models something is kept for
 
-recipebook reports facts about a model and decides nothing. `recipebook schema` prints the JSON Schema
-of the input and of every --json output, with the name, unit and conditions of each fact.";
+recipebook inspects local model facts and predicts pre-load RAM and KV-cache fit. `recipebook schema`
+prints the JSON Schema of the input and of every --json output, with the name, unit and conditions of each fact.";
 
 #[derive(Parser)]
-#[command(name = "recipebook", version, about = "Facts about each model: read from its file, recommended, and measured.", after_help = START_HERE)]
+#[command(
+    name = "recipebook",
+    version,
+    about = "Local model fact database and pre-load RAM/KV-cache fit predictor.",
+    after_help = START_HERE
+)]
 struct Cli {
     /// Print JSON on standard output, and JSON errors on standard error.
     #[arg(long, global = true)]
@@ -49,6 +58,10 @@ struct Cli {
 enum Command {
     /// Show what is known about a model: the facts of its file, recommended values and measurements.
     Show(Box<ShowArgs>),
+    /// Whether a model with a context fits the budget, with the memory estimate term by term.
+    Check(fit::CheckArgs),
+    /// The largest context that fits the budget: a multiple of --step from --lowest to --highest.
+    Fit(fit::FitArgs),
     /// Add a measured value. The input is JSON, from --input or standard input; see `recipebook schema`.
     Record(RecordArgs),
     /// Keep a recommended profile for a model. The input is JSON, from --input or standard input;
@@ -125,6 +138,7 @@ struct RecordArgs {
 
 fn main() -> ExitCode {
     let json = wants_json(std::env::args());
+    let fit_explain = is_fit_subcommand_with_explain(std::env::args());
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(e) if e.use_stderr() => {
@@ -135,7 +149,7 @@ fn main() -> ExitCode {
                 .unwrap_or("")
                 .trim_start_matches("error: ")
                 .to_string();
-            return fail(&Failure::usage(first), json);
+            return fail(&Failure::usage(first), json, fit_explain);
         }
         Err(e) => {
             // Help and version go to standard output and are not errors.
@@ -143,9 +157,14 @@ fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
     };
+    let explain = match &cli.command {
+        Command::Check(args) => args.shared.explain,
+        Command::Fit(args) => args.shared.explain,
+        _ => false,
+    };
     match run(&cli) {
         Ok(()) => ExitCode::SUCCESS,
-        Err(failure) => fail(&failure, cli.json),
+        Err(failure) => fail(&failure, cli.json, explain),
     }
 }
 
@@ -156,9 +175,35 @@ fn wants_json(args: impl Iterator<Item = String>) -> bool {
         .any(|a| a == "--json")
 }
 
-fn fail(failure: &Failure, json: bool) -> ExitCode {
+/// Whether the invocation targets `check` or `fit` with `--explain` before `--`.
+fn is_fit_subcommand_with_explain(args: impl Iterator<Item = String>) -> bool {
+    let items: Vec<String> = args.skip(1).take_while(|a| a != "--").collect();
+    let is_fit = items.iter().any(|a| a == "check" || a == "fit");
+    is_fit && items.iter().any(|a| a == "--explain")
+}
+
+pub(crate) fn supplied_options() -> Vec<String> {
+    std::env::args()
+        .skip(1)
+        .take_while(|s| s != "--")
+        .filter(|s| s.starts_with("--") && s != "--json" && s != "--explain")
+        .map(|s| s.split('=').next().unwrap_or_default().to_owned())
+        .collect()
+}
+
+fn fail(failure: &Failure, json: bool, explain: bool) -> ExitCode {
     let text = if json {
-        json!({"error": {"code": failure.code, "message": failure.message}}).to_string()
+        let mut report = json!({"error": {"code": failure.code, "message": failure.message}});
+        if explain {
+            report["context"] = json!({
+                "exit": failure.exit,
+                "arguments": supplied_options(),
+                "size_units": units::sizes(),
+                "token_units": ["tokens", "k", "K"],
+                "fact": failure.fact,
+            });
+        }
+        report.to_string()
     } else {
         format!("recipebook: {}", failure.message)
     };
@@ -167,11 +212,12 @@ fn fail(failure: &Failure, json: bool) -> ExitCode {
 }
 
 /// Prints a line of the result. A closed output is the end of the command, not a failure to report.
-fn out(line: &str) -> Result<(), Failure> {
+pub(crate) fn out(line: &str) -> Result<(), Failure> {
     match writeln!(std::io::stdout(), "{line}") {
         Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => std::process::exit(141),
         Err(e) => Err(Failure {
-            code: "store_failed",
+            fact: None,
+            code: error::OUTPUT,
             message: format!("cannot write the result: {e}"),
             exit: 1,
         }),
@@ -199,6 +245,8 @@ fn run(cli: &Cli) -> Result<(), Failure> {
             out(&serde_json::to_string_pretty(&schema::document()).expect("a schema is JSON"))
         }
         Command::Show(args) => show(cli, args),
+        Command::Check(args) => fit::run_check(cli.store.as_deref(), cli.json, args),
+        Command::Fit(args) => fit::run_fit(cli.store.as_deref(), cli.json, args),
         Command::Record(args) => record(cli, args),
         Command::Import(args) => import(cli, args),
         Command::List => {
@@ -379,6 +427,7 @@ fn fact_line(f: &Fact) -> String {
 
 fn unreadable(what: String) -> Failure {
     Failure {
+        fact: None,
         code: "unreadable_file",
         message: what,
         exit: 1,
@@ -529,7 +578,9 @@ fn import(cli: &Cli, args: &ImportArgs) -> Result<(), Failure> {
         .map_err(|e| Failure::from_core(&e))?;
     let book = book(cli)?;
     let done = if args.dry_run || expected.is_some() {
-        let preview = book.preview_import(&profile).map_err(|e| Failure::from_core(&e))?;
+        let preview = book
+            .preview_import(&profile)
+            .map_err(|e| Failure::from_core(&e))?;
         let review = json!({
             "model": preview.model().as_str(), "source": preview.source(), "issued_at_ms": profile.issued_at_ms,
             "before": preview.before().iter().map(fact_json).collect::<Vec<_>>(),
@@ -543,20 +594,27 @@ fn import(cli: &Cli, args: &ImportArgs) -> Result<(), Failure> {
                 return out(&review.to_string());
             }
             out(&format!("{} for {}", preview.source(), preview.model()))?;
-            for f in preview.added() { out(&format!("+ {}", fact_line(f)))?; }
-            for f in preview.removed() { out(&format!("- {}", fact_line(f)))?; }
+            for f in preview.added() {
+                out(&format!("+ {}", fact_line(f)))?;
+            }
+            for f in preview.removed() {
+                out(&format!("- {}", fact_line(f)))?;
+            }
             for (old, new) in preview.changed() {
                 out(&format!("{} -> {}", fact_json(old), fact_json(new)))?;
             }
             return Ok(());
         }
         if expected.as_ref() != Some(&review) {
-            return Err(invalid("input or recommendations changed. Run --dry-run again"));
+            return Err(invalid(
+                "input or recommendations changed. Run --dry-run again",
+            ));
         }
         book.apply_import(&preview)
     } else {
         book.import(&profile)
-    }.map_err(|e| Failure::from_core(&e))?;
+    }
+    .map_err(|e| Failure::from_core(&e))?;
     if cli.json {
         out(
             &json!({"model": profile.model.as_str(), "source": profile.source,

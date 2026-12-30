@@ -4,7 +4,9 @@ description = "Fake adapters for recipebook's ports, and the contract every adap
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-publish.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
 
 [dependencies]
 recipebook = { path = "../recipebook" }

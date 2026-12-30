@@ -1,0 +1,44 @@
+# Confirms MLX's constant for each prefill step against its runs (proportion ADR 0008): the safety rule,
+# no run more than 1% above its prediction, read with:
+#
+#   ledgerbook summary --measurement mlx-step-check --observation proportion_estimate
+#
+# Same method as mlx-memory.toml; this machine only. `proportion` (with ADR 0008's constants) and the
+# MLX server must be as named below.
+spec = 1
+measurement = "mlx-step-check"
+group = "{model}_{context}_prefill{prefill}"
+timeout = "15m"
+warmup = 1
+repeat = 3
+
+[conditions]
+engine = "MLX"
+cache = "f16"
+mlx_buffers = "adr-0008"
+
+[grid]
+model = ["Qwen3-1.7B-4bit", "Qwen3-4B-4bit", "Qwen2.5-7B-Instruct-4bit"]
+context = [4096, 16384]
+prefill = [512, 1024]
+
+[service]
+command = ["mlx_lm.server", "--model", "mlx-models/{model}", "--host", "127.0.0.1", "--port", "18082", "--prefill-step-size", "{prefill}"]
+ready = "http://127.0.0.1:18082/health"
+ready_timeout = "5m"
+lifetime = "run"
+
+[http]
+url = "http://127.0.0.1:18082/v1/completions"
+method = "POST"
+body_file = "prompts/{context}.json"
+
+[[prediction]]
+name = "proportion_estimate"
+of = "service_peak_footprint"
+command = [
+    "recipebook", "check", "mlx-models/{model}", "--engine", "mlx", "--context", "{context}",
+    "--prefill-step", "{prefill}", "--budget", "1TiB", "--json",
+]
+value = "/estimate/total_bytes"
+unit = "bytes"

@@ -4,7 +4,9 @@ description = "A stand-in for a product that depends on recipebook. Its tests us
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-publish.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
 
 [dependencies]
 
@@ -14,4 +16,6 @@ recipebook-gguf = { path = "../recipebook-gguf" }
 recipebook-mlx = { path = "../recipebook-mlx" }
 recipebook-fs = { path = "../recipebook-fs" }
 recipebook-profile = { path = "../recipebook-profile" }
+recipebook-fit = { path = "../recipebook-fit" }
+serde_json.workspace = true
 tempfile = "3"
