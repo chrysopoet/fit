@@ -1,0 +1,5 @@
+date = "2026-12-27"
+rev = "39f416009f9d42555270fc0076f7e1c87154c6df"
+claim = "chrysopoet/recipebook/r3kq/c2"
+check = "test crates/recipebook-gguf/tests/contract.rs::gguf_files_pass_the_model_file_contract"
+status = "pass"

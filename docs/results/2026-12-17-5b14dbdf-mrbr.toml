@@ -1,18 +1,5 @@
-commit = "5b14dbdf2a57574f04edd02057e56d1745167698"
-date = 2026-12-17
-
-[[result]]
+date = "2026-12-17"
+rev = "5b14dbdf2a57574f04edd02057e56d1745167698"
+claim = "chrysopoet/recipebook/r3kq/c1"
 check = "test crates/recipebook/tests/book.rs::facts_another_reader_kept_are_read_again_though_the_file_did_not_change"
-verdict = "pass"
-
-[[result]]
-check = "test crates/recipebook-gguf/tests/contract.rs::gguf_files_pass_the_model_file_contract"
-verdict = "pass"
-
-[[result]]
-check = "test crates/recipebook-mlx/tests/mlx.rs::mlx_folders_pass_the_model_file_contract"
-verdict = "pass"
-
-[[result]]
-check = "test crates/recipebook-fs/tests/store.rs::file_facts_kept_before_readers_were_recorded_have_no_reader"
-verdict = "pass"
+status = "pass"

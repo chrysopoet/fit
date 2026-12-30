@@ -1,0 +1,5 @@
+date = "2026-12-27"
+rev = "39f416009f9d42555270fc0076f7e1c87154c6df"
+claim = "chrysopoet/recipebook/m9vb/c2"
+check = "test crates/recipebook-mlx/tests/mlx.rs::affine_groups_are_per_head_and_do_not_apply_to_rotating_or_partial_rows"
+status = "pass"

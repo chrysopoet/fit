@@ -1,0 +1,5 @@
+date = "2026-12-26"
+rev = "b27decaeade13b50d06a8ff308fdde63b9e246d8"
+claim = "chrysopoet/recipebook/r3kq/c18"
+check = "test crates/recipebook-fs/tests/store.rs::what_is_kept_survives_opening_the_store_again"
+status = "pass"

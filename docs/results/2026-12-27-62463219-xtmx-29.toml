@@ -1,0 +1,5 @@
+date = "2026-12-27"
+rev = "624632191c5266bdc3372cebb94832dda4dce31a"
+claim = "chrysopoet/recipebook/r3kq/c28"
+check = "test crates/recipebook-consumer/tests/consumer.rs::a_product_finds_facts_records_a_speed_and_reads_it_back_with_the_libraries_alone"
+status = "pass"

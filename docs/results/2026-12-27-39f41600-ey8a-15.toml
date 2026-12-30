@@ -1,0 +1,5 @@
+date = "2026-12-27"
+rev = "39f416009f9d42555270fc0076f7e1c87154c6df"
+claim = "chrysopoet/recipebook/r3kq/c13"
+check = "test crates/recipebook/tests/import.rs::a_new_profile_from_a_source_replaces_its_earlier_one_and_an_empty_one_takes_it_back"
+status = "pass"

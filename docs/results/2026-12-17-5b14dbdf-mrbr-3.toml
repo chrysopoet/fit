@@ -1,0 +1,5 @@
+date = "2026-12-17"
+rev = "5b14dbdf2a57574f04edd02057e56d1745167698"
+claim = "chrysopoet/recipebook/r3kq/c3"
+check = "test crates/recipebook-mlx/tests/mlx.rs::mlx_folders_pass_the_model_file_contract"
+status = "pass"

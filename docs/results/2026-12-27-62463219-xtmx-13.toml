@@ -1,0 +1,5 @@
+date = "2026-12-27"
+rev = "624632191c5266bdc3372cebb94832dda4dce31a"
+claim = "chrysopoet/recipebook/r3kq/c12"
+check = "test crates/recipebook/tests/book.rs::a_bad_record_is_refused_before_it_is_stored"
+status = "pass"
