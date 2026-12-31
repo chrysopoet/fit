@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Chrysopoet Fit brass caliper and flask emblem">
+  <rect x="4" y="4" width="120" height="120" rx="22" fill="#0f1115" stroke="#c9a24b" stroke-width="3"/>
+  <g fill="none" stroke="#e0b85c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Brass caliper beam and jaws -->
+    <line x1="24" y1="30" x2="104" y2="30"/>
+    <path d="M34 30 V58 C34 74 44 82 44 96"/>
+    <path d="M94 30 V58 C94 74 84 82 84 96"/>
+    <line x1="48" y1="24" x2="48" y2="30" stroke-width="2.5"/>
+    <line x1="64" y1="22" x2="64" y2="30" stroke-width="2.5"/>
+    <line x1="80" y1="24" x2="80" y2="30" stroke-width="2.5"/>
+    <!-- Alchemical flask measured between jaws -->
+    <line x1="56" y1="44" x2="72" y2="44"/>
+    <path d="M59 44 V60 L46 88 C44 92 47 97 52 97 H76 C81 97 84 92 82 88 L69 60 V44"/>
+  </g>
+  <path d="M51 80 L47 88 C46 91 48 94 52 94 H76 C80 94 82 91 81 88 L77 80 Z" fill="#c9a24b" fill-opacity="0.35"/>
+  <circle cx="64" cy="30" r="3.5" fill="#e0b85c"/>
+</svg>

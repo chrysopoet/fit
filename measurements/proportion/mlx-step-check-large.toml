@@ -37,7 +37,7 @@ body_file = "prompts/{context}.json"
 name = "proportion_estimate"
 of = "service_peak_footprint"
 command = [
-    "recipebook", "check", "mlx-models/{model}", "--engine", "mlx", "--context", "{context}",
+    "poet-fit", "check", "mlx-models/{model}", "--engine", "mlx", "--context", "{context}",
     "--prefill-step", "{prefill}", "--budget", "1TiB", "--json",
 ]
 value = "/estimate/total_bytes"

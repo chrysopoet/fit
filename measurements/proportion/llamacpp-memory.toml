@@ -53,7 +53,7 @@ body = '{{"prompt": "Write a function.", "n_predict": 16}}'
 name = "proportion_estimate"
 of = "service_peak_memory"
 command = [
-    "recipebook", "check", "models/{model}", "--context", "{context}", "--cache-type", "{cache}",
+    "poet-fit", "check", "models/{model}", "--context", "{context}", "--cache-type", "{cache}",
     "--budget", "1TiB", "--json",
 ]
 value = "/estimate/total_bytes"

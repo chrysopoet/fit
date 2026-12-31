@@ -1,0 +1,16 @@
+[package]
+name = "poet-fit-profile"
+description = "The profile document of poet-fit: its JSON form, read with limits, for the import of recommended profiles."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+poet-fit = { path = "../poet-fit" }
+serde_json.workspace = true
+
+[dev-dependencies]
+poet-fit-testkit = { path = "../poet-fit-testkit" }

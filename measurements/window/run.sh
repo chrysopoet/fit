@@ -3,7 +3,7 @@ set -eu
 case "$1" in
   smoke|spec)
     python3 measurements/window/verify.py control
-    cargo build --locked --offline -p recipebook-gguf --example window
+    cargo build --locked --offline -p poet-fit-gguf --example window
     exec cr8st --workspace cr8ops asset run llama-b13580 -- sh "$0" runtime "$1"
     ;;
   runtime)

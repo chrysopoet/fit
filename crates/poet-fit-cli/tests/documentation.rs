@@ -1,0 +1,93 @@
+//! The documents agree with the product: every crate has a README, and the golden path of the main
+//! README runs, so it cannot go stale unseen.
+
+#[path = "../../poet-fit-gguf/tests/support/mod.rs"]
+mod support;
+
+use std::fs;
+use std::path::PathBuf;
+use std::process::Command;
+
+use support::{dense_entries, model};
+
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// The living topic ADRs in `docs/adr/<topic>.md`.
+fn adr_files() -> Vec<String> {
+    let mut files = Vec::new();
+    for entry in fs::read_dir(root().join("docs/adr")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|e| e.to_str()) != Some("md") {
+            continue;
+        }
+        if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+            files.push(name.to_string());
+        }
+    }
+    files
+}
+
+#[test]
+fn every_crate_has_a_readme_that_names_its_adr() {
+    let files = adr_files();
+    assert!(!files.is_empty(), "docs/adr holds no ADR record");
+    for entry in fs::read_dir(root().join("crates")).unwrap() {
+        let dir = entry.unwrap().path();
+        let readme = fs::read_to_string(dir.join("README.md"))
+            .unwrap_or_else(|_| panic!("{} has no README.md", dir.display()));
+        assert!(
+            files
+                .iter()
+                .any(|file| readme.contains(&format!("docs/adr/{file}"))),
+            "{} names no ADR",
+            dir.display()
+        );
+    }
+}
+
+#[test]
+fn the_golden_path_in_the_main_readme_runs() {
+    let readme = fs::read_to_string(root().join("README.md")).unwrap();
+    let block = readme
+        .split("### Use")
+        .nth(1)
+        .and_then(|s| s.split("```sh").nth(1))
+        .and_then(|s| s.split("```").next())
+        .expect("the Use subsection has an sh block");
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("model.gguf"),
+        model("qwen3", &dense_entries(36, 8, 128)),
+    )
+    .unwrap();
+    let mlx = dir.path().join("model-mlx");
+    fs::create_dir_all(&mlx).unwrap();
+    fs::write(
+        mlx.join("config.json"),
+        r#"{"model_type": "qwen3", "num_hidden_layers": 2, "num_key_value_heads": 8, "head_dim": 128, "max_position_embeddings": 4096}"#,
+    )
+    .unwrap();
+    fs::write(mlx.join("model.safetensors"), [0u8; 8]).unwrap();
+    let mut ran = 0;
+    for line in block.lines().filter(|l| l.starts_with("poet-fit ")) {
+        let command = line.split('#').next().unwrap().trim();
+        let args: Vec<&str> = command.split_whitespace().skip(1).collect();
+        let out = Command::new(env!("CARGO_BIN_EXE_poet-fit"))
+            .args(&args)
+            .current_dir(dir.path())
+            .env("POET_FIT_DIR", dir.path().join("store"))
+            .output()
+            .unwrap();
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "`{command}`: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(!out.stdout.is_empty(), "`{command}` printed nothing");
+        ran += 1;
+    }
+    assert!(ran >= 2);
+}

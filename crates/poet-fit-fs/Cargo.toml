@@ -1,0 +1,17 @@
+[package]
+name = "poet-fit-fs"
+description = "The poet-fit adapter for the profile store: plain versioned JSON files in a folder."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+poet-fit = { path = "../poet-fit" }
+serde_json.workspace = true
+
+[dev-dependencies]
+poet-fit-testkit = { path = "../poet-fit-testkit" }
+tempfile = "3"

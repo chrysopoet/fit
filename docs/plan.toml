@@ -1,4 +1,4 @@
-namespace = "chrysopoet/recipebook"
+namespace = "chrysopoet/fit"
 
 # What is left to do. Work, not decisions and not current state: the decisions are in docs/adr/,
 # what is built is in the README.
@@ -27,37 +27,37 @@ namespace = "chrysopoet/recipebook"
 # --------------------------------------------------------------- later
 
 [[item]]
-id = "chrysopoet/recipebook/effective-context-probe"
+id = "chrysopoet/fit/effective-context-probe"
 horizon = "later"
 title = "The probe for effective context"
-adr = ["chrysopoet/recipebook/model-facts"]
+adr = ["chrysopoet/fit/model-facts"]
 design = '''
 Defined by the product that measures it, not here. The ADR only says how its result is stored.
 '''
 
 [[item]]
-id = "chrysopoet/recipebook/sharing-profiles"
+id = "chrysopoet/fit/sharing-profiles"
 horizon = "later"
 title = "Whether a command imports a recommended profile, and how a downloaded one is checked"
-adr = ["chrysopoet/recipebook/model-facts"]
+adr = ["chrysopoet/fit/model-facts"]
 design = '''
 A user can copy a profile file. Decided when a source of recommendations exists.
 '''
 
 [[item]]
-id = "chrysopoet/recipebook/profile-signatures"
+id = "chrysopoet/fit/profile-signatures"
 horizon = "later"
 title = "A signature scheme for profiles that travel"
-adr = ["chrysopoet/recipebook/model-facts"]
+adr = ["chrysopoet/fit/model-facts"]
 design = '''
 Defined by the product that collects recommendations.
 '''
 
 [[item]]
-id = "chrysopoet/recipebook/recommended-catalog"
+id = "chrysopoet/fit/recommended-catalog"
 horizon = "later"
 title = "Verify provenance before importing a profile"
-after = ["chrysopoet/recipebook/profile-signatures"]
+after = ["chrysopoet/fit/profile-signatures"]
 design = '''
 Test a signed catalog against the model digest. Reject stale or mismatched facts and keep recommendations separate from measured overrides. Wait for a decision on the collector owner.
 '''

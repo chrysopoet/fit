@@ -1,0 +1,28 @@
+[package]
+name = "poet-fit-cli"
+description = "The poet-fit command: inspect model facts, record measurements, check pre-load memory fit, and find the largest fitting context."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "poet-fit"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+serde_json.workspace = true
+poet-fit = { path = "../poet-fit" }
+poet-fit-gguf = { path = "../poet-fit-gguf" }
+poet-fit-profile = { path = "../poet-fit-profile" }
+poet-fit-mlx = { path = "../poet-fit-mlx" }
+poet-fit-fs = { path = "../poet-fit-fs" }
+poet-fit-calc = { path = "../poet-fit-calc" }
+
+[dev-dependencies]
+poet-fit-calc = { path = "../poet-fit-calc", features = ["testkit"] }
+jsonschema = "0.64"
+tempfile = "3"

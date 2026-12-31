@@ -1,33 +1,33 @@
 +++
-id = "chrysopoet/recipebook/format-readers"
+id = "chrysopoet/fit/format-readers"
 area = "data"
-needs = ["chrysopoet/recipebook/model-facts"]
+needs = ["chrysopoet/fit/model-facts"]
 
 [[claim]]
 id = "c1"
 text = "Gemma 3 and Gemma 4 identify rotating caches and count shared KV buffers once, rejecting incomplete layouts."
-check = "test crates/recipebook-mlx/tests/mlx.rs::gemma_rotates_local_caches_and_counts_shared_layers_once"
+check = "test crates/poet-fit-mlx/tests/mlx.rs::gemma_rotates_local_caches_and_counts_shared_layers_once"
 
 [[claim]]
 id = "c2"
 text = "Dense MLX affine caches include a scale and bias per 64 values within each head and stay unavailable for rotating or incomplete groups."
-check = "test crates/recipebook-mlx/tests/mlx.rs::affine_groups_are_per_head_and_do_not_apply_to_rotating_or_partial_rows"
+check = "test crates/poet-fit-mlx/tests/mlx.rs::affine_groups_are_per_head_and_do_not_apply_to_rotating_or_partial_rows"
 
 [[claim]]
 id = "c3"
 text = "An explicit MLX pooling module supplies the embedding fact without changing model identity"
-check = "test crates/recipebook-mlx/tests/mlx.rs::a_pooling_module_declares_embedding_without_changing_identity"
+check = "test crates/poet-fit-mlx/tests/mlx.rs::a_pooling_module_declares_embedding_without_changing_identity"
 
 [[claim]]
 id = "c4"
 text = "Invalid, oversized, deeply nested and ambiguous lists leave embedding unknown"
-check = "test crates/recipebook-mlx/tests/mlx.rs::invalid_or_ambiguous_modules_leave_embedding_unknown"
+check = "test crates/poet-fit-mlx/tests/mlx.rs::invalid_or_ambiguous_modules_leave_embedding_unknown"
 +++
 # GGUF and MLX Format Readers, Cache Layouts, and Metadata Extraction
 
 ## Current State
 
-`recipebook` dispatches paths through `Formats` (an ordered collection of `ModelFile` adapters) using each adapter's cheap `accepts` check (GGUF magic bytes vs MLX folder containing `config.json`) without reading model weights.
+`poet-fit` dispatches paths through `Formats` (an ordered collection of `ModelFile` adapters) using each adapter's cheap `accepts` check (GGUF magic bytes vs MLX folder containing `config.json`) without reading model weights.
 
 ### MLX Folder Identity, Cache Layouts, and Architectures
 
@@ -50,6 +50,6 @@ check = "test crates/recipebook-mlx/tests/mlx.rs::invalid_or_ambiguous_modules_l
 
 ## Verification
 
-- Gemma 3/4 rotating/shared KV layouts, MLX affine group bounds, and MLX `modules.json` pooling rules are verified in `crates/recipebook-mlx/tests/mlx.rs`.
+- Gemma 3/4 rotating/shared KV layouts, MLX affine group bounds, and MLX `modules.json` pooling rules are verified in `crates/poet-fit-mlx/tests/mlx.rs`.
 - Runtime calibration comparisons are documented in [measurements/affine/README.md](../../measurements/affine/README.md) and [measurements/window/README.md](../../measurements/window/README.md).
-- Format contracts, template phrase tables, and mutation fuzzing of untrusted `config.json` and `tokenizer_config.json` inputs run across `crates/recipebook-gguf/`, `crates/recipebook-mlx/`, and `crates/recipebook-testkit/`.
+- Format contracts, template phrase tables, and mutation fuzzing of untrusted `config.json` and `tokenizer_config.json` inputs run across `crates/poet-fit-gguf/`, `crates/poet-fit-mlx/`, and `crates/poet-fit-testkit/`.

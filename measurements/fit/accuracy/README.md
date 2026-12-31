@@ -23,7 +23,7 @@ must have three successful paired readings.
 
 The llama.cpp grid spans four models, three contexts and two cache types.
 Every median must be at most 5%. Both engines require every signed error
-to be at most 1%. The MLX grid covers [`recipebook-fit`](../../../crates/recipebook-fit/README.md).
+to be at most 1%. The MLX grid covers [`poet-fit-calc`](../../../crates/poet-fit-calc/README.md).
 The default-step archive supplies five cells absent from the explicit-step
 specs. Other exploratory contexts are outside that table, including Qwen3
 4B at 8,192 tokens where runs 344–346 failed. This checks historical

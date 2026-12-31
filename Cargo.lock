@@ -1208,6 +1208,106 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
+name = "poet-fit"
+version = "0.2.0"
+dependencies = [
+ "poet-fit-testkit",
+]
+
+[[package]]
+name = "poet-fit-calc"
+version = "0.2.0"
+dependencies = [
+ "objc2-foundation",
+ "objc2-metal",
+ "poet-fit",
+ "poet-fit-calc",
+ "poet-fit-fs",
+ "poet-fit-gguf",
+ "poet-fit-testkit",
+ "proptest",
+ "tempfile",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "poet-fit-cli"
+version = "0.2.0"
+dependencies = [
+ "clap",
+ "jsonschema",
+ "poet-fit",
+ "poet-fit-calc",
+ "poet-fit-fs",
+ "poet-fit-gguf",
+ "poet-fit-mlx",
+ "poet-fit-profile",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "poet-fit-consumer"
+version = "0.2.0"
+dependencies = [
+ "poet-fit",
+ "poet-fit-calc",
+ "poet-fit-fs",
+ "poet-fit-gguf",
+ "poet-fit-mlx",
+ "poet-fit-profile",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "poet-fit-fs"
+version = "0.2.0"
+dependencies = [
+ "poet-fit",
+ "poet-fit-testkit",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "poet-fit-gguf"
+version = "0.2.0"
+dependencies = [
+ "poet-fit",
+ "poet-fit-testkit",
+ "sha2",
+ "tempfile",
+]
+
+[[package]]
+name = "poet-fit-mlx"
+version = "0.2.0"
+dependencies = [
+ "poet-fit",
+ "poet-fit-testkit",
+ "serde_json",
+ "sha2",
+ "tempfile",
+]
+
+[[package]]
+name = "poet-fit-profile"
+version = "0.2.0"
+dependencies = [
+ "poet-fit",
+ "poet-fit-testkit",
+ "serde_json",
+]
+
+[[package]]
+name = "poet-fit-testkit"
+version = "0.2.0"
+dependencies = [
+ "poet-fit",
+]
+
+[[package]]
 name = "potential_utf"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1304,106 +1404,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "60aa6af80be32871323012e02e6e65f8a7cc7890931ae421d217ad8fe0df2ccf"
 dependencies = [
  "rand_core",
-]
-
-[[package]]
-name = "recipebook"
-version = "0.1.0"
-dependencies = [
- "recipebook-testkit",
-]
-
-[[package]]
-name = "recipebook-cli"
-version = "0.1.0"
-dependencies = [
- "clap",
- "jsonschema",
- "recipebook",
- "recipebook-fit",
- "recipebook-fs",
- "recipebook-gguf",
- "recipebook-mlx",
- "recipebook-profile",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "recipebook-consumer"
-version = "0.1.0"
-dependencies = [
- "recipebook",
- "recipebook-fit",
- "recipebook-fs",
- "recipebook-gguf",
- "recipebook-mlx",
- "recipebook-profile",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "recipebook-fit"
-version = "0.1.0"
-dependencies = [
- "objc2-foundation",
- "objc2-metal",
- "proptest",
- "recipebook",
- "recipebook-fit",
- "recipebook-fs",
- "recipebook-gguf",
- "recipebook-testkit",
- "tempfile",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "recipebook-fs"
-version = "0.1.0"
-dependencies = [
- "recipebook",
- "recipebook-testkit",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "recipebook-gguf"
-version = "0.1.0"
-dependencies = [
- "recipebook",
- "recipebook-testkit",
- "sha2",
- "tempfile",
-]
-
-[[package]]
-name = "recipebook-mlx"
-version = "0.1.0"
-dependencies = [
- "recipebook",
- "recipebook-testkit",
- "serde_json",
- "sha2",
- "tempfile",
-]
-
-[[package]]
-name = "recipebook-profile"
-version = "0.1.0"
-dependencies = [
- "recipebook",
- "recipebook-testkit",
- "serde_json",
-]
-
-[[package]]
-name = "recipebook-testkit"
-version = "0.1.0"
-dependencies = [
- "recipebook",
 ]
 
 [[package]]

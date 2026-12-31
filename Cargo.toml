@@ -1,23 +1,23 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/recipebook",
-    "crates/recipebook-gguf",
-    "crates/recipebook-mlx",
-    "crates/recipebook-fs",
-    "crates/recipebook-profile",
-    "crates/recipebook-fit",
-    "crates/recipebook-testkit",
-    "crates/recipebook-consumer",
-    "crates/recipebook-cli",
+    "crates/poet-fit",
+    "crates/poet-fit-gguf",
+    "crates/poet-fit-mlx",
+    "crates/poet-fit-fs",
+    "crates/poet-fit-profile",
+    "crates/poet-fit-calc",
+    "crates/poet-fit-testkit",
+    "crates/poet-fit-consumer",
+    "crates/poet-fit-cli",
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.89"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/chrysopoet/recipebook"
+repository = "https://github.com/chrysopoet/fit"
 publish = true
 
 [workspace.dependencies]

@@ -39,7 +39,7 @@ and one decode update. Each runtime cache supplies its allocated length.
 
 ```sh
 python3 measurements/window/verify.py control
-cargo build --locked --offline -p recipebook-mlx --example window_mlx
+cargo build --locked --offline -p poet-fit-mlx --example window_mlx
 PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1 ledgerbook spec run measurements/window/mlx.toml
 ```
 

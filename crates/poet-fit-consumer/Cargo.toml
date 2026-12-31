@@ -1,0 +1,21 @@
+[package]
+name = "poet-fit-consumer"
+description = "A stand-in for a product that depends on poet-fit. Its tests use the library crates, never the command, to prove that they are enough."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+[dev-dependencies]
+poet-fit = { path = "../poet-fit" }
+poet-fit-gguf = { path = "../poet-fit-gguf" }
+poet-fit-mlx = { path = "../poet-fit-mlx" }
+poet-fit-fs = { path = "../poet-fit-fs" }
+poet-fit-profile = { path = "../poet-fit-profile" }
+poet-fit-calc = { path = "../poet-fit-calc" }
+serde_json.workspace = true
+tempfile = "3"

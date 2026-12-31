@@ -1,0 +1,18 @@
+[package]
+name = "poet-fit-mlx"
+description = "The poet-fit adapter for MLX model folders: config.json read with limits, and an identity from the weights."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+poet-fit = { path = "../poet-fit" }
+serde_json.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+poet-fit-testkit = { path = "../poet-fit-testkit" }
+tempfile = "3"

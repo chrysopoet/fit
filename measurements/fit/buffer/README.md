@@ -2,7 +2,7 @@
 
 On one 24 GiB Apple M5 Pro, every SmolLM2-135M prediction exceeded
 the service peak. The smallest median error across the twelve cells
-was 50.841% of the prediction. [`recipebook-fit`](../../../crates/recipebook-fit/README.md)
+was 50.841% of the prediction. [`poet-fit-calc`](../../../crates/poet-fit-calc/README.md)
 gives each cell. The three step constants leave too much headroom for
 this model. Changing only weight precision did not close the gap.
 This pair shares an architecture and tokenizer. It cannot validate a
@@ -25,7 +25,7 @@ Keep port 18082 free. Budget 4 GiB and five minutes per grid.
 
 ```sh
 export MODEL HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
-cargo build --locked --offline -p recipebook-cli
+cargo build --locked --offline -p poet-fit-cli
 spec=measurements/fit/buffer/smollm.toml
 ledgerbook spec check "$spec"
 ledgerbook spec run "$spec" --cell 2048-512

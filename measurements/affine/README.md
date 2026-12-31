@@ -11,7 +11,7 @@ verify the converted array size against direct quantized allocation.
 ```sh
 export LEDGERBOOK_DB="$HOME/.chrysopoet/workspaces/chrysopoet/ledgerbook/ledgerbook.db"
 python3 measurements/affine/check.py control
-cargo build --offline --locked -p recipebook-mlx --example window_mlx
+cargo build --offline --locked -p poet-fit-mlx --example window_mlx
 HF_HUB_OFFLINE=1 ledgerbook spec run measurements/affine/spec.toml
 ```
 

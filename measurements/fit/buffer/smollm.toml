@@ -29,6 +29,6 @@ body_file = "../../proportion/prompts/{context}.json"
 [[prediction]]
 name = "proportion_estimate"
 of = "service_peak_footprint"
-command = ["sh", "-ec", "exec target/debug/recipebook check \"$MODEL\" --engine mlx --context {context} --prefill-step {step} --budget 4GiB --json"]
+command = ["sh", "-ec", "exec target/debug/poet-fit check \"$MODEL\" --engine mlx --context {context} --prefill-step {step} --budget 4GiB --json"]
 value = "/estimate/total_bytes"
 unit = "bytes"

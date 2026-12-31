@@ -12,9 +12,9 @@ packed bytes independently and reject an undersized value before running.
 From the checkout in a managed scratch session with the shared Ledgerbook database:
 
 ```sh
-export HF_HUB_OFFLINE=1 HF_HOME="$TMPDIR/hf" RECIPEBOOK_DIR="$TMPDIR/book"
+export HF_HUB_OFFLINE=1 HF_HOME="$TMPDIR/hf" POET_FIT_DIR="$TMPDIR/book"
 export AFFINE_MODEL="$TMPDIR/fixture"
-cargo build --offline --locked -p recipebook-cli
+cargo build --offline --locked -p poet-fit-cli
 python3 measurements/fit/affine/fixture.py
 ledgerbook spec run measurements/fit/affine/smoke.toml
 ledgerbook spec run measurements/fit/affine/spec.toml

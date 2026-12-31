@@ -2,7 +2,7 @@
 
 [[question]]
 id = "Q1"
-adr = "chrysopoet/recipebook/model-facts"
+adr = "chrysopoet/fit/model-facts"
 state = "open"
 text = '''
 **Which product collects recommendations, and from where:** a publisher's files, results that people publish, or both. The owner decides, and the plan has a step for it. (From ADR model-facts.)
@@ -10,7 +10,7 @@ text = '''
 
 [[question]]
 id = "Q2"
-adr = "chrysopoet/recipebook/model-facts"
+adr = "chrysopoet/fit/model-facts"
 state = "open"
 text = '''
 **Whether sources need a priority,** so that one outranks another whatever their times. For now the newest wins. (From ADR model-facts.)
