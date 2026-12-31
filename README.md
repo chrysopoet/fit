@@ -1,6 +1,6 @@
-# Chrysopoet Fit (`poet-fit`)
+![fit — Measure the space before the model moves in.](docs/banner.png)
 
-<img src="docs/emblem.svg" alt="Chrysopoet Fit emblem" width="64" align="right">
+# Chrysopoet Fit (`poet-fit`)
 
 Pre-load memory fit and model facts. Reads GGUF files and MLX model folders without loading the model, records measured speeds under their conditions, and checks whether a model and context fit a machine's memory before starting an inference engine.
 
