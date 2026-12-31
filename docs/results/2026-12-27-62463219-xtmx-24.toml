@@ -1,5 +1,5 @@
 date = "2026-12-27"
 rev = "624632191c5266bdc3372cebb94832dda4dce31a"
-claim = "chrysopoet/recipebook/r3kq/c23"
+claim = "chrysopoet/recipebook/model-facts/c23"
 check = "test crates/recipebook-cli/tests/cli.rs::a_recorded_value_is_read_back_and_the_newest_wins"
 status = "pass"

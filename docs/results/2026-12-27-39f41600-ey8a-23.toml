@@ -1,5 +1,0 @@
-date = "2026-12-27"
-rev = "39f416009f9d42555270fc0076f7e1c87154c6df"
-claim = "chrysopoet/recipebook/r3kq/c21"
-check = "test crates/recipebook-fs/tests/store.rs::damaged_or_hostile_files_are_store_failures_never_panics_or_guesses"
-status = "pass"

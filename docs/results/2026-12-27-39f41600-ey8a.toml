@@ -1,5 +1,0 @@
-date = "2026-12-27"
-rev = "39f416009f9d42555270fc0076f7e1c87154c6df"
-claim = "chrysopoet/recipebook/m9vb/c1"
-check = "test crates/recipebook-mlx/tests/mlx.rs::gemma_rotates_local_caches_and_counts_shared_layers_once"
-status = "pass"

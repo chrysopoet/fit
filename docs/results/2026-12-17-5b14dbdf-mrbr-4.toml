@@ -1,5 +1,0 @@
-date = "2026-12-17"
-rev = "5b14dbdf2a57574f04edd02057e56d1745167698"
-claim = "chrysopoet/recipebook/r3kq/c4"
-check = "test crates/recipebook-fs/tests/store.rs::file_facts_kept_before_readers_were_recorded_have_no_reader"
-status = "pass"

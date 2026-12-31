@@ -1,5 +1,5 @@
 date = "2026-12-27"
 rev = "624632191c5266bdc3372cebb94832dda4dce31a"
-claim = "chrysopoet/recipebook/r3kq/c14"
+claim = "chrysopoet/recipebook/model-facts/c14"
 check = "test crates/recipebook/tests/import.rs::two_sources_coexist_and_the_newest_answers"
 status = "pass"

@@ -1,5 +1,0 @@
-date = "2026-12-26"
-rev = "b27decaeade13b50d06a8ff308fdde63b9e246d8"
-claim = "chrysopoet/recipebook/r3kq/c7"
-check = "test crates/recipebook/tests/book.rs::a_caller_who_gives_a_condition_gets_only_records_that_hold_under_it"
-status = "pass"

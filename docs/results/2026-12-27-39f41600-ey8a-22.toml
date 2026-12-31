@@ -1,5 +1,0 @@
-date = "2026-12-27"
-rev = "39f416009f9d42555270fc0076f7e1c87154c6df"
-claim = "chrysopoet/recipebook/r3kq/c20"
-check = "test crates/recipebook-fs/tests/store.rs::the_folder_comes_from_the_flag_then_the_environment_then_the_home_folder"
-status = "pass"

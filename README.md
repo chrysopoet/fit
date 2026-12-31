@@ -89,7 +89,7 @@ recipebook import --input profile.json --expect preview.json
 Run `cargo test -p recipebook-cli --test cli inspect_refresh_and_explain_with_portable_fixtures` to exercise the condition examples without downloading a model.
 
 - **Commands and formats:** `recipebook --help` lists the commands and the settings. `recipebook schema` prints the input and every JSON output, with the unit and conditions of each fact.
-- **Decisions:** the design is in [`docs/adr/`](docs/adr/), starting with [ADR r3kq](docs/adr/2026-12-03-203009-r3kq-recipebook-facts-about-each-model.md).
+- **Decisions:** the design is in [`docs/adr/`](docs/adr/), starting with [model-facts](docs/adr/model-facts.md).
 - **Crates:** each part has its own README in [`crates/`](crates/).
 
 ## License

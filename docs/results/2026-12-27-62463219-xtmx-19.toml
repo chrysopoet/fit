@@ -1,5 +1,5 @@
 date = "2026-12-27"
 rev = "624632191c5266bdc3372cebb94832dda4dce31a"
-claim = "chrysopoet/recipebook/r3kq/c18"
+claim = "chrysopoet/recipebook/model-facts/c18"
 check = "test crates/recipebook-fs/tests/store.rs::what_is_kept_survives_opening_the_store_again"
 status = "pass"

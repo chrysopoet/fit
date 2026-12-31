@@ -1,5 +1,0 @@
-date = "2026-12-27"
-rev = "39f416009f9d42555270fc0076f7e1c87154c6df"
-claim = "chrysopoet/recipebook/r3kq/c10"
-check = "test crates/recipebook/tests/book.rs::a_header_is_read_once_per_model_and_a_file_is_hashed_once_while_unchanged"
-status = "pass"
