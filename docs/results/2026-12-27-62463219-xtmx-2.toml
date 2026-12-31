@@ -1,5 +1,0 @@
-date = "2026-12-27"
-rev = "624632191c5266bdc3372cebb94832dda4dce31a"
-claim = "chrysopoet/recipebook/model-facts/c1"
-check = "test crates/recipebook/tests/book.rs::facts_another_reader_kept_are_read_again_though_the_file_did_not_change"
-status = "pass"

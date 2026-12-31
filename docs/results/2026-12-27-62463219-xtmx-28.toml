@@ -1,5 +1,0 @@
-date = "2026-12-27"
-rev = "624632191c5266bdc3372cebb94832dda4dce31a"
-claim = "chrysopoet/recipebook/model-facts/c27"
-check = "test crates/recipebook-cli/tests/architecture.rs::every_crate_depends_only_on_its_allowed_crates"
-status = "pass"

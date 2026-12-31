@@ -1,5 +1,0 @@
-date = "2026-12-27"
-rev = "624632191c5266bdc3372cebb94832dda4dce31a"
-claim = "chrysopoet/recipebook/model-facts/c15"
-check = "test crates/recipebook/tests/import.rs::equal_times_go_to_the_later_import"
-status = "pass"

@@ -1,5 +1,0 @@
-date = "2026-12-27"
-rev = "624632191c5266bdc3372cebb94832dda4dce31a"
-claim = "chrysopoet/recipebook/model-facts/c8"
-check = "test crates/recipebook/tests/book.rs::the_newest_matching_record_wins_and_older_ones_stay"
-status = "pass"
