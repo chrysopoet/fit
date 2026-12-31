@@ -1,6 +1,6 @@
 # State: src
 
-Stage: incubating.
+Stage: public.
 
 ## Architecture
 - `chrysopoet/recipebook/m9vb` [data]: MLX model folders and the formats they read — ### Identity of a folder
