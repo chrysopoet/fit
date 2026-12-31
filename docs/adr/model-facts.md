@@ -1,0 +1,186 @@
++++
+id = "chrysopoet/recipebook/model-facts"
+area = "product"
+
+[[claim]]
+id = "c1"
+text = "Facts that another reader kept are read again on a lookup by file, though the file's stamp did not change, and the file is not hashed again."
+check = "test crates/recipebook/tests/book.rs::facts_another_reader_kept_are_read_again_though_the_file_did_not_change"
+
+[[claim]]
+id = "c2"
+text = "Every ModelFile adapter names, before a read, the reader that its facts record."
+check = "test crates/recipebook-gguf/tests/contract.rs::gguf_files_pass_the_model_file_contract"
+
+[[claim]]
+id = "c3"
+text = "The MLX adapter names, before a read, the reader that its facts record."
+check = "test crates/recipebook-mlx/tests/mlx.rs::mlx_folders_pass_the_model_file_contract"
+
+[[claim]]
+id = "c4"
+text = "Facts kept before readers were recorded are read back with no reader, so every reader reads them again."
+check = "test crates/recipebook-fs/tests/store.rs::file_facts_kept_before_readers_were_recorded_have_no_reader"
+
+[[claim]]
+id = "c5"
+text = "Header facts identify the file layer."
+check = "test crates/recipebook/tests/book.rs::a_file_gives_the_facts_of_its_header_in_the_file_layer"
+
+[[claim]]
+id = "c6"
+text = "Measured facts take precedence over recommendations, which take precedence over file facts."
+check = "test crates/recipebook/tests/book.rs::a_recommended_value_overrides_the_file_and_a_measured_one_overrides_both"
+
+[[claim]]
+id = "c7"
+text = "A query with conditions excludes records that do not match."
+check = "test crates/recipebook/tests/book.rs::a_caller_who_gives_a_condition_gets_only_records_that_hold_under_it"
+
+[[claim]]
+id = "c8"
+text = "Lookup selects the newest matching record and retains earlier measurements."
+check = "test crates/recipebook/tests/book.rs::the_newest_matching_record_wins_and_older_ones_stay"
+
+[[claim]]
+id = "c9"
+text = "Renaming a model preserves its facts by identity."
+check = "test crates/recipebook/tests/book.rs::a_renamed_file_keeps_its_facts_by_identity"
+
+[[claim]]
+id = "c10"
+text = "An unchanged file reuses its digest and previously read header."
+check = "test crates/recipebook/tests/book.rs::a_header_is_read_once_per_model_and_a_file_is_hashed_once_while_unchanged"
+
+[[claim]]
+id = "c11"
+text = "A cache fact identifies the requested cache type."
+check = "test crates/recipebook/tests/book.rs::the_cache_fact_follows_the_cache_type_asked_and_says_which_it_used"
+
+[[claim]]
+id = "c12"
+text = "A rejected measurement leaves no stored record."
+check = "test crates/recipebook/tests/book.rs::a_bad_record_is_refused_before_it_is_stored"
+
+[[claim]]
+id = "c13"
+text = "Each source replaces its own recommendations and may withdraw them with an empty import."
+check = "test crates/recipebook/tests/import.rs::a_new_profile_from_a_source_replaces_its_earlier_one_and_an_empty_one_takes_it_back"
+
+[[claim]]
+id = "c14"
+text = "Independent sources coexist and the newest recommendation answers."
+check = "test crates/recipebook/tests/import.rs::two_sources_coexist_and_the_newest_answers"
+
+[[claim]]
+id = "c15"
+text = "The later import breaks equal timestamp ties."
+check = "test crates/recipebook/tests/import.rs::equal_times_go_to_the_later_import"
+
+[[claim]]
+id = "c16"
+text = "Import preserves file facts and measured values."
+check = "test crates/recipebook/tests/import.rs::an_import_never_touches_the_file_layer_or_the_records"
+
+[[claim]]
+id = "c17"
+text = "A rejected profile leaves the store unchanged."
+check = "test crates/recipebook/tests/import.rs::a_refused_profile_changes_nothing"
+
+[[claim]]
+id = "c18"
+text = "Stored facts survive reopening the folder store."
+check = "test crates/recipebook-fs/tests/store.rs::what_is_kept_survives_opening_the_store_again"
+
+[[claim]]
+id = "c19"
+text = "Concurrent writers preserve both updates."
+check = "test crates/recipebook-fs/tests/store.rs::two_writers_at_once_lose_nothing"
+
+[[claim]]
+id = "c20"
+text = "The store location follows flag, environment and home precedence."
+check = "test crates/recipebook-fs/tests/store.rs::the_folder_comes_from_the_flag_then_the_environment_then_the_home_folder"
+
+[[claim]]
+id = "c21"
+text = "Invalid stored data returns a store failure."
+check = "test crates/recipebook-fs/tests/store.rs::damaged_or_hostile_files_are_store_failures_never_panics_or_guesses"
+
+[[claim]]
+id = "c22"
+text = "Show reports file facts as text and JSON."
+check = "test crates/recipebook-cli/tests/cli.rs::show_prints_the_facts_of_a_file_as_text_and_as_json"
+
+[[claim]]
+id = "c23"
+text = "The command reads back the newest recorded value."
+check = "test crates/recipebook-cli/tests/cli.rs::a_recorded_value_is_read_back_and_the_newest_wins"
+
+[[claim]]
+id = "c24"
+text = "List reports stored models."
+check = "test crates/recipebook-cli/tests/cli.rs::list_prints_the_models_kept"
+
+[[claim]]
+id = "c25"
+text = "Command errors expose stable codes, one-line text and the expected exit status."
+check = "test crates/recipebook-cli/tests/cli.rs::errors_have_a_stable_code_one_line_of_text_and_the_exit_codes_of_the_principles"
+
+[[claim]]
+id = "c26"
+text = "The checked schema snapshot exposes command interface changes."
+check = "test crates/recipebook-cli/tests/cli.rs::the_schema_is_a_snapshot_so_a_change_to_the_interface_shows_in_review"
+
+[[claim]]
+id = "c27"
+text = "Each crate respects its allowed dependency set."
+check = "test crates/recipebook-cli/tests/architecture.rs::every_crate_depends_only_on_its_allowed_crates"
+
+[[claim]]
+id = "c28"
+text = "A consumer can look up facts, record a speed and retrieve it without the CLI."
+check = "test crates/recipebook-consumer/tests/consumer.rs::a_product_finds_facts_records_a_speed_and_reads_it_back_with_the_libraries_alone"
+
+[[claim]]
+id = "c29"
+text = "Gemma 4 accepts only a complete unshared layout and sizes sliding and full KV allocations separately without claiming dense prefix reuse."
+check = "test crates/recipebook-gguf/tests/structure.rs::gemma_uses_separate_slots_and_widths_without_claiming_dense_reuse"
+
+[[claim]]
+id = "c30"
+text = "Layering, lookup order, import, storage and command behavior each have a claim linked to a passing check."
+check = "test crates/recipebook-cli/tests/cli.rs::an_imported_profile_is_shown_with_its_source_and_a_new_one_from_the_source_replaces_it"
++++
+# Model Facts, Layered Provenance, and File Store
+
+## Current State
+
+`recipebook` is a standalone library and CLI (`show`, `record`, `import`, `list`, `schema`) that reports structural, recommended, and measured facts about local model files (GGUF files and MLX folders) without loading or executing any model. Callers make their own budget, placement, and prompt decisions from reported facts.
+
+### Content Identity and Three-Layer Precedence
+
+- **Identity by content digest:** Models are keyed by SHA-256 (file digest for GGUF, sorted manifest digest for MLX folders), so renamed files keep their facts and modified files get new identities. File digests are cached alongside `(path, size, mtime)` and reused while unchanged.
+- **Reader-versioned derived facts:** Each `ModelFile` adapter stamps its reader identifier and version (e.g. `gguf/2`, `mlx/4`). Lookup re-reads cheap headers whenever the file stamp changes or stored file facts came from a different (or missing) reader version, without recomputing the costly SHA-256.
+- **Precedence (`measured > recommended > file`):**
+  1. **File:** Derived strictly from bounded untrusted headers (`file_size_bytes`, `architecture`, `mixture_of_experts`, `trained_context`, `license`, `cache_bytes_per_token` for linear caches, recurrent state size, `prefix_reuse`, chat-template flags, embedding flag, vocabulary and hidden sizes). Unverifiable facts are absent, never guessed. For unshared sliding-window layouts such as Gemma 4, sliding and full KV slot allocations are sized separately without claiming constant bytes per token or dense prefix reuse.
+  2. **Recommended (`import`):** Versioned JSON profile documents (at most 1 MiB, depth <= 4, <= 256 facts) validated all-or-nothing against strict bounds. Each `source` replaces only its own earlier recommendations for a model (an empty list withdraws them), while coexisting with other sources; newest `issued_at_ms` wins, with later import breaking ties. Never mutates file or measured layers.
+  3. **Measured (`record`):** Append-only records carrying exact conditions (`engine`, `engine_version`, `machine`, `cache_type`, `context`, or probe metadata for `effective_context`). Lookup returns the newest matching record where every queried condition matches exactly, retaining older records.
+
+### Store, Interface, and Crate Layout
+
+- **Plain versioned JSON store (`recipebook-fs`):** Stored per-machine (flag -> env -> `~/.chrysopoet/recipebook/`), owner-readable where supported, one versioned JSON file per SHA-256 updated via exclusive lock + atomic rename. Unknown schema versions and damaged files fail explicitly.
+- **Ports and crates:** `recipebook` (zero-dependency core: `ModelFile`, `Formats`, `ProfileStore`, `lookup`, `record`, `import`, `list`), `recipebook-gguf`, `recipebook-mlx`, `recipebook-profile`, `recipebook-fs`, `recipebook-cli`, `recipebook-testkit`, `recipebook-consumer`, and `recipebook-fit`.
+
+## Rationale & Trade-offs
+
+- **No hardcoded model tables or engine execution:** Keeping model facts derived from headers, explicit imports, or caller-recorded measurements avoids stale lookup tables and keeps `recipebook` independent of inference runtimes and network trust models.
+- **Plain JSON files over an embedded database:** Per-model record counts are small; plain versioned files are inspectable, copyable, and keep dependencies minimal.
+- **Newest matching measurement over aggregated medians:** Allows a single new verified run to supersede an older measurement immediately without requiring repeated identical runs, though callers must specify all conditions they care about.
+- **Reader versioning separate from store schema versioning:** Allows upgraded header readers to refresh derived facts automatically while keeping unknown store versions as hard refusals so source measurements and recommendations are never silently dropped.
+
+## Verification
+
+- Core layering, identity reuse, reader refresh, condition matching, and profile import/withdrawal rules are verified in `crates/recipebook/tests/book.rs` and `import.rs`.
+- Store persistence, concurrency, path precedence, and hostile-file rejection are verified in `crates/recipebook-fs/tests/store.rs`.
+- GGUF/MLX contracts, Gemma 4 sliding-window layouts (see [window check](../../measurements/window/README.md)), CLI text/JSON/schema/error contracts, consumer library usage, and crate dependency boundaries are verified in `crates/recipebook-gguf/tests/`, `crates/recipebook-mlx/tests/`, `crates/recipebook-cli/tests/`, and `crates/recipebook-consumer/tests/`.

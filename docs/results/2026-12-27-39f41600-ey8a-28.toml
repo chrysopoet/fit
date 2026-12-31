@@ -1,5 +1,0 @@
-date = "2026-12-27"
-rev = "39f416009f9d42555270fc0076f7e1c87154c6df"
-claim = "chrysopoet/recipebook/r3kq/c26"
-check = "test crates/recipebook-cli/tests/cli.rs::the_schema_is_a_snapshot_so_a_change_to_the_interface_shows_in_review"
-status = "pass"

@@ -1,5 +1,0 @@
-date = "2026-12-26"
-rev = "b27decaeade13b50d06a8ff308fdde63b9e246d8"
-claim = "chrysopoet/recipebook/r3kq/c11"
-check = "test crates/recipebook/tests/book.rs::the_cache_fact_follows_the_cache_type_asked_and_says_which_it_used"
-status = "pass"

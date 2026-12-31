@@ -3,10 +3,8 @@
 Stage: public.
 
 ## Architecture
-- `chrysopoet/recipebook/m9vb` [data]: MLX model folders and the formats they read — ### Identity of a folder
-- `chrysopoet/recipebook/r3kq` [product]: recipebook: facts about each model — **Stage:** incubating.
-- `chrysopoet/recipebook/t6fn` [data]: Chat-template, embedding, vocabulary and hidden-size facts — ### Template and embedding facts
-- `chrysopoet/recipebook/zq5g` [quality]: Make every model fact lookup rule independently verifiable — Use the command import and withdrawal test as the end-to-end check of persistent lookup and fallback. Keep independent checks on r3kq for each layer, identity, matching order, i...
+- `chrysopoet/recipebook/format-readers` [data]: GGUF and MLX Format Readers, Cache Layouts, and Metadata Extraction — `recipebook` dispatches paths through `Formats` (an ordered collection of `ModelFile` adapters) using each adapter's cheap `accepts` check (GGUF magic bytes vs MLX folder contai...
+- `chrysopoet/recipebook/model-facts` [product]: Model Facts, Layered Provenance, and File Store — `recipebook` is a standalone library and CLI (`show`, `record`, `import`, `list`, `schema`) that reports structural, recommended, and measured facts about local model files (GGU...
 
 ## Open Questions
 - Q1, Q2

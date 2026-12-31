@@ -1,5 +1,0 @@
-date = "2026-12-26"
-rev = "b27decaeade13b50d06a8ff308fdde63b9e246d8"
-claim = "chrysopoet/recipebook/r3kq/c24"
-check = "test crates/recipebook-cli/tests/cli.rs::list_prints_the_models_kept"
-status = "pass"

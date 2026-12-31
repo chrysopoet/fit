@@ -1,5 +1,5 @@
 date = "2026-12-27"
 rev = "624632191c5266bdc3372cebb94832dda4dce31a"
-claim = "chrysopoet/recipebook/r3kq/c25"
+claim = "chrysopoet/recipebook/model-facts/c25"
 check = "test crates/recipebook-cli/tests/cli.rs::errors_have_a_stable_code_one_line_of_text_and_the_exit_codes_of_the_principles"
 status = "pass"

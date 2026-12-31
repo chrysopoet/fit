@@ -1,5 +1,5 @@
 date = "2026-12-27"
 rev = "624632191c5266bdc3372cebb94832dda4dce31a"
-claim = "chrysopoet/recipebook/r3kq/c16"
+claim = "chrysopoet/recipebook/model-facts/c16"
 check = "test crates/recipebook/tests/import.rs::an_import_never_touches_the_file_layer_or_the_records"
 status = "pass"

@@ -30,7 +30,7 @@ namespace = "chrysopoet/recipebook"
 id = "chrysopoet/recipebook/effective-context-probe"
 horizon = "later"
 title = "The probe for effective context"
-adr = ["chrysopoet/recipebook/r3kq"]
+adr = ["chrysopoet/recipebook/model-facts"]
 design = '''
 Defined by the product that measures it, not here. The ADR only says how its result is stored.
 '''
@@ -39,7 +39,7 @@ Defined by the product that measures it, not here. The ADR only says how its res
 id = "chrysopoet/recipebook/sharing-profiles"
 horizon = "later"
 title = "Whether a command imports a recommended profile, and how a downloaded one is checked"
-adr = ["chrysopoet/recipebook/r3kq"]
+adr = ["chrysopoet/recipebook/model-facts"]
 design = '''
 A user can copy a profile file. Decided when a source of recommendations exists.
 '''
@@ -48,7 +48,7 @@ A user can copy a profile file. Decided when a source of recommendations exists.
 id = "chrysopoet/recipebook/profile-signatures"
 horizon = "later"
 title = "A signature scheme for profiles that travel"
-adr = ["chrysopoet/recipebook/r3kq"]
+adr = ["chrysopoet/recipebook/model-facts"]
 design = '''
 Defined by the product that collects recommendations.
 '''

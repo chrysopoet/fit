@@ -1,5 +1,5 @@
 date = "2026-12-27"
 rev = "624632191c5266bdc3372cebb94832dda4dce31a"
-claim = "chrysopoet/recipebook/r3kq/c29"
+claim = "chrysopoet/recipebook/model-facts/c29"
 check = "test crates/recipebook-gguf/tests/structure.rs::gemma_uses_separate_slots_and_widths_without_claiming_dense_reuse"
 status = "pass"
