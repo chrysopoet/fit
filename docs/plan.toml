@@ -11,6 +11,14 @@ category = "experiment"
 design = "Grounded on materith/cpu/timing-ooo-harness and materith/cpu/branch-and-csel, calibrate poet-fit CPU sizing estimates to distinguish branch-heavy scalar/parser phases from dense NEON/SME2 compute phases on Super vs Performance clusters instead of relying on single-number core-count heuristics. Controls: existing fit heuristic baseline vs microarch-calibrated predictor on held-out CPU workload shapes. Output: verified calibration tests and v2 finding in docs/model.toml."
 acceptance = "Offline calibration tests verify error bounds on held-out branch-heavy and vector shapes with explicit uncertainty ranges and refusal on uncalibrated hardware, passing cargo test, cr8work model check, and cr8work graph check."
 
+[[item]]
+id = "chrysopoet/fit/kv-cache-decode-roofline"
+horizon = "next"
+title = "Two-regime KV-cache decode roofline and INT8 verdict in poet-fit-calc"
+category = "experiment"
+design = "Grounded on verified materith/gpu/kv-cache-attention (6abdd40, batch 20270101T001148-c74c). Add pure, zero-I/O two-regime KV-cache decode roofline and INT8-vs-FP16 sizing verdict in poet-fit-calc matching lab-arch semantics without adding workspace dependencies, backed by ADR claim c31 in docs/adr/model-facts.md and cross-crate parity verification in poet-eval."
+acceptance = "poet-fit-calc passes check repos/fit/src, cr8work adr verify (c31), cr8work impact --diff --symbols --org (breaking=0), and poet-eval confirms exact numerical and regime parity with lab-arch across all 19 empirical hardware cells."
+
 # ---- later
 
 [[item]]

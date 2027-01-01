@@ -151,6 +151,11 @@ check = "test crates/poet-fit-gguf/tests/structure.rs::gemma_uses_separate_slots
 id = "c30"
 text = "Layering, lookup order, import, storage and command behavior each have a claim linked to a passing check."
 check = "test crates/poet-fit-cli/tests/cli.rs::an_imported_profile_is_shown_with_its_source_and_a_new_one_from_the_source_replaces_it"
+
+[[claim]]
+id = "c31"
+text = "Two-regime KV-cache decode roofline captures the SLC boundary dip, GQA 4:1 bandwidth equivalence on FP16, the GQA 8:1 scalar online-softmax ridge, and INT8 CapacityWinOnly regression at GQA 8:1."
+check = "test crates/poet-fit-calc/src/kv_decode.rs::two_regime_kv_decode_captures_slc_dip_and_gqa8_int8_capacity_only_verdict"
 +++
 # Model Facts, Layered Provenance, and File Store
 

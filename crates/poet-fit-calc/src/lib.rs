@@ -14,6 +14,7 @@
 pub mod device;
 mod error;
 pub mod facts;
+pub mod kv_decode;
 pub mod llamacpp;
 pub mod machine;
 pub mod mlx;
