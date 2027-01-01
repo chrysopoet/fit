@@ -38,4 +38,40 @@ design = "Grounded on materith/gpu/turboquant-kv-metal4-roofline (c62903e / ce9a
 acceptance = "Both poet-fit-calc and lab-arch predict sub-4-bit TurboQuant and affine KV latency, ALU-vs-bandwidth regimes, Q* Metal 4 NA crossover, and <3 ms DVFS bimodality risk with <=10% MAPE, 100% directional accuracy across paired format/crossover checks, and 0.000 us cross-crate drift across the pinned Materith 20270101T162604-ccff cells, archived in poet-eval and published as a canonical v2 finding."
 evidence = ["materith/gpu/turboquant-kv-metal4-roofline@c62903e (batch 20270101T162604-ccff, 267/267 runs, Apple M5 Pro Metal 4)"]
 
+[[item]]
+id = "chrysopoet/fit/kv-cache-nsa-block-sparse-roofline"
+horizon = "later"
+title = "Extend sparse-attention roofline in poet-fit-calc and lab-arch to DeepSeek NSA and MoBA on Metal 4"
+category = "experiment"
+design = "Grounded on materith/gpu/nsa-block-sparse-metal4-roofline (c76da6a / 7fedca5, batch 20270101T165610-7a62, 222/222 runs on Apple M5 Pro Metal 4, D=128, H_kv=4, g=4/8/16, S=4k..64k): extend poet-fit-calc and lab-arch sparse-attention roofline models to capture (1) DeepSeek NSA routing-bound regime (cmp + topk = 77% of latency at S=64k) with dense Metal 4 NA crossover at S*~=8,192 and 1.53x/2.15x/2.69x speedups at S=16k/32k/64k, (2) GQA-shared Metal 4 NA slc advantage over per-head MoBA SIMD (5.09-5.50x at Q=1, 10.78x at Q=16) and split-block sp=4/8 core utilization (2.93-3.35x), (3) the 2.95-2.97x zero-tgKV direct device slice cliff at B=64==BN (16 KiB VM page), (4) 1.49-1.99x Q4_0 sparse dequant penalty (capacity-only), and (5) unfused split-block dominance over slc+win+gate fusion across Q=1..64."
+acceptance = "Both poet-fit-calc and lab-arch predict NSA vs Dense Metal 4 NA crossover (S*~=8,192), routing-bound fraction, B=64==BN zero-tgKV cliff, Q4_0 sparse dequant penalty, and unfused vs fused regime across the pinned Materith 20270101T165610-7a62 cells with <=10% MAPE, 100% directional accuracy, and 0.000 us cross-crate drift, archived in poet-eval and published as a canonical v2 finding."
+evidence = ["materith/gpu/nsa-block-sparse-metal4-roofline@c76da6a (batch 20270101T165610-7a62, 222/222 runs, Apple M5 Pro Metal 4)"]
+
+[[item]]
+id = "chrysopoet/fit/metal4-dispatch-and-qos-roofline"
+horizon = "later"
+title = "Model Metal 4 1-CB/ICB dispatch overhead and Darwin QoS contention in poet-fit-calc and lab-arch"
+category = "experiment"
+design = "Grounded on ordinith/coreml/metal4-dispatch-and-qos-containment-policy (ordinith/coreml#48 @ d80453d, batch 20270101T164131-5305, 3/3 passed on Apple M5 Pro Metal 4): extend dispatch and swarm contention modeling in poet-fit-calc and lab-arch to separate static-shape Metal 4 1-CB + pre-recorded ICB (poolDepth=2, 4.74x encode speedup, 2.55x swarm throughput, 1.69x p99 reduction) from dynamic-shape direct Metal 4 1-CB and Metal 3 baselines (including negative regressions: Metal 3 concurrent barriers 1.22x slower, 32-CB Metal 4 reuse 2.14x slower), and require QOS_CLASS_BACKGROUND + PRIO_DARWIN_BG (-21.9% contender GPU time) rather than QOS_CLASS_UTILITY (0.963x no-op) to credit contention relief."
+acceptance = "Both poet-fit-calc and lab-arch model Metal 4 1-CB/ICB dispatch and Darwin QoS containment across static/dynamic/swarm regimes with <=10% MAPE against pinned Ordinith 20270101T164131-5305 measurements, 100% directional accuracy on negative controls (UTILITY no-op, 32-CB regression), and 0.000 us cross-crate drift, archived in poet-eval and published as a canonical v2 finding."
+evidence = ["ordinith/coreml/metal4-dispatch-and-qos-containment-policy@d80453d (batch 20270101T164131-5305, Apple M5 Pro Metal 4)"]
+
+[[item]]
+id = "chrysopoet/fit/speculative-tree-attention-metal4-roofline"
+horizon = "later"
+title = "Model Metal 4 speculative tree-attention and coupled Q4_0 target verification roofline in poet-fit-calc and lab-arch"
+category = "experiment"
+design = "Grounded on materith/gpu/speculative-tree-attention-metal4-roofline (materith/gpu#30 @ eaa500c, tested rev c0b7380, batch 20270101T172340-6967, 276/276 runs on Apple M5 Pro Metal 4, GQA 4:1, D=128, B=64): extend poet-fit-calc and lab-arch speculative decoding rooflines to model (1) zero-tgKV B=64 tree-attention staying within 1.06x of W=1 through W=16 at S=4k with Split-K sp=4 scaling at S=16k..32k and zero unaligned-tail penalty at S=16421, (2) coupled Q4_0 target-verification dominance (90.5% Q4_0, 9.0% tree-attn, 0.54% GPU reject/commit) shifting optimal width to W*=16 (flat 2.28-2.51x plateau across W=8..16) with full-depth single-CB break-even tau*=2.584 (8B) and tau*=2.614 (32B), and (3) +175.7-212.6 us/step host-sync bubble when split across command buffers."
+acceptance = "Both poet-fit-calc and lab-arch predict speculative tree-attention latency, optimal draft width W*=16, break-even tau* (8B/32B), and single-CB vs host-sync bubble across pinned Materith 20270101T172340-6967 cells with <=10% MAPE, 100% directional accuracy, and 0.000 us cross-crate drift, archived in poet-eval and published as a canonical v2 finding."
+evidence = ["materith/gpu/speculative-tree-attention-metal4-roofline@c0b7380 (batch 20270101T172340-6967, 276/276 runs, Apple M5 Pro Metal 4)"]
+
+[[item]]
+id = "chrysopoet/fit/mla-compressed-kv-roofline"
+horizon = "later"
+title = "Model DeepSeek-V3/R1 MLA compressed-KV absorbed/unabsorbed crossover and SLC quantization in poet-fit-calc and lab-arch"
+category = "experiment"
+design = "Grounded on ordinith/coreml/mla-compressed-kv-dispatch-and-quant-policy (ordinith/coreml#51 @ 74c1e2c, batch 20270101T173921-a3d3) and materith/gpu/mla-metal4-compressed-kv-roofline (028391b, batch 20270101T160204-79a9, DeepSeek-V3/R1 MLA geometry d_c=512, d_r=64, K=576, d_nope=d_v=128 on Apple M5 Pro Metal 4): extend poet-fit-calc and lab-arch KV rooflines to model (1) Q>=48 absorbed-to-unabsorbed crossover (10.94x absorbed at Q=1 flipping to 1.47x unabsorbed at Q=64), (2) Split-KV>=16 rescue at S>=1024 (14.17x), (3) direct-device zero-copy BN=64 Metal 4 NA from H_q>=16 (4.67x vs TG-staged BN=16) vs SIMD crossover, and (4) SLC-aware FP16 vs Q4_0 regime (1.06x FP16 inside 1L SLC flipping to 1.15x Q4_0 post-SLC while avoiding the flat 1.02x Q8_0 dequant-tax valley)."
+acceptance = "Both poet-fit-calc and lab-arch predict MLA absorbed/unabsorbed Q>=48 crossover, Split-KV>=16 S>=1024 scaling, and SLC-aware FP16 vs Q4_0 regime (excluding Q8_0 valley) with <=10% MAPE, 100% directional accuracy, and 0.000 us cross-crate drift across pinned Materith/Ordinith MLA cells, archived in poet-eval and published as a canonical v2 finding."
+evidence = ["ordinith/coreml/mla-compressed-kv-dispatch-and-quant-policy@74c1e2c (batch 20270101T173921-a3d3)", "materith/gpu/mla-metal4-compressed-kv-roofline@028391b (batch 20270101T160204-79a9)"]
+
 # ---- inbox
