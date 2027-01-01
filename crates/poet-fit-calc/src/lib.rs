@@ -11,6 +11,7 @@
 
 #![warn(missing_docs)]
 
+pub mod cpu_microarch;
 pub mod device;
 mod error;
 pub mod facts;

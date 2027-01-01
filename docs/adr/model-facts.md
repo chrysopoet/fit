@@ -156,6 +156,11 @@ check = "test crates/poet-fit-cli/tests/cli.rs::an_imported_profile_is_shown_wit
 id = "c31"
 text = "Two-regime KV-cache decode roofline captures the SLC boundary dip, GQA 4:1 bandwidth equivalence on FP16, the GQA 8:1 scalar online-softmax ridge, and INT8 CapacityWinOnly regression at GQA 8:1."
 check = "test crates/poet-fit-calc/src/kv_decode.rs::two_regime_kv_decode_captures_slc_dip_and_gqa8_int8_capacity_only_verdict"
+
+[[claim]]
+id = "c32"
+text = "CPU microarchitecture sizing distinguishes branch-heavy scalar, BTB-spill, csel-convertible, OoO LDQ/STQ-bound, and dense NEON/SME2 phases with explicit uncertainty bounds and refuses uncalibrated hardware."
+check = "test crates/poet-fit-calc/src/cpu_microarch.rs::distinguishes_branch_heavy_csel_crossover_ooo_and_vector_phases_with_uncertainty"
 +++
 # Model Facts, Layered Provenance, and File Store
 
