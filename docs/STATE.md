@@ -7,7 +7,7 @@ Stage: public.
 - `chrysopoet/fit/model-facts` [product]: Model Facts, Layered Provenance, and File Store — `poet-fit` is a standalone library and CLI (`show`, `check`, `fit`, `record`, `import`, `list`, `schema`) that reports structural, recommended, and measured facts about local mo...
 
 ## Plan
-- Ready: chrysopoet/fit/cpu-microarch-sizing-bounds, chrysopoet/fit/kv-cache-decode-roofline
+- Ready: chrysopoet/fit/cpu-microarch-sizing-bounds
 
 ## Open Questions
 - Q1, Q2
