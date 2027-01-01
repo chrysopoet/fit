@@ -2,15 +2,6 @@ namespace = "chrysopoet/fit"
 
 # ---- next
 
-[[item]]
-id = "chrysopoet/fit/cpu-microarch-sizing-bounds"
-horizon = "next"
-title = "Incorporate verified OoO, branch-heavy, and vector/SME2 CPU microarchitecture ceilings into fit sizing"
-depends_on = ["materith/cpu/timing-ooo-harness", "materith/cpu/branch-and-csel"]
-category = "experiment"
-design = "Grounded on materith/cpu/timing-ooo-harness and materith/cpu/branch-and-csel, calibrate poet-fit CPU sizing estimates to distinguish branch-heavy scalar/parser phases from dense NEON/SME2 compute phases on Super vs Performance clusters instead of relying on single-number core-count heuristics. Controls: existing fit heuristic baseline vs microarch-calibrated predictor on held-out CPU workload shapes. Output: verified calibration tests and v2 finding in docs/model.toml."
-acceptance = "Offline calibration tests verify error bounds on held-out branch-heavy and vector shapes with explicit uncertainty ranges and refusal on uncalibrated hardware, passing cargo test, cr8work model check, and cr8work graph check."
-
 # ---- later
 
 [[item]]
