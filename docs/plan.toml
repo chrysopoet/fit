@@ -1,63 +1,41 @@
 namespace = "chrysopoet/fit"
 
-# What is left to do. Work, not decisions and not current state: the decisions are in docs/adr/,
-# what is built is in the README.
-#
-# One [[item]] for each piece of work. An item is removed when its work is done, and version
-# control keeps the history. A tool checks this file:
-#   - ids are unique, and `after`, `blocked_by`, `adr` and `delivers` name things that exist;
-#   - `after` has no cycle, and the items of horizon "next" are listed in an order `after` allows;
-#   - a `blocked_by` question is still open; once it is answered the blocker is removed;
-#   - a `delivers` claim has no check yet; once it has one, the delivery is removed, and an item
-#     with no delivery left and no other work is done and removed;
-#   - every claim that has no check is delivered by some item;
-#   - `adr` does not repeat an ADR that `delivers` already names.
-#
-# horizon  "next": the order of work now.  "later": designed, not started. A later item becomes an
-#          ADR (and then work) when the owner starts it.
-# after    ids of items that come first.
-# blocked_by  ids of open questions (docs/questions.toml) that stop the item.
-# adr      ids of the ADRs the item concerns, other than those of the claims it delivers.
-# delivers "<adr id>/<claim id>" of the claims the item gives a check.
+# ---- next
 
-# ---- goals
+[[item]]
+id = "chrysopoet/fit/cpu-microarch-sizing-bounds"
+horizon = "next"
+title = "Incorporate verified OoO, branch-heavy, and vector/SME2 CPU microarchitecture ceilings into fit sizing"
+depends_on = ["materith/cpu/timing-ooo-harness", "materith/cpu/branch-and-csel"]
+category = "experiment"
+design = "Grounded on materith/cpu/timing-ooo-harness and materith/cpu/branch-and-csel, calibrate poet-fit CPU sizing estimates to distinguish branch-heavy scalar/parser phases from dense NEON/SME2 compute phases on Super vs Performance clusters instead of relying on single-number core-count heuristics. Controls: existing fit heuristic baseline vs microarch-calibrated predictor on held-out CPU workload shapes. Output: verified calibration tests and v2 finding in docs/model.toml."
+acceptance = "Offline calibration tests verify error bounds on held-out branch-heavy and vector shapes with explicit uncertainty ranges and refusal on uncalibrated hardware, passing cargo test, cr8work model check, and cr8work graph check."
 
-# --------------------------------------------------------------- next
-
-# --------------------------------------------------------------- later
+# ---- later
 
 [[item]]
 id = "chrysopoet/fit/effective-context-probe"
 horizon = "later"
 title = "The probe for effective context"
-adr = ["chrysopoet/fit/model-facts"]
-design = '''
-Defined by the product that measures it, not here. The ADR only says how its result is stored.
-'''
+design = "Defined by the product that measures it, not here. The ADR only says how its result is stored.\n"
 
 [[item]]
 id = "chrysopoet/fit/sharing-profiles"
 horizon = "later"
 title = "Whether a command imports a recommended profile, and how a downloaded one is checked"
-adr = ["chrysopoet/fit/model-facts"]
-design = '''
-A user can copy a profile file. Decided when a source of recommendations exists.
-'''
+design = "A user can copy a profile file. Decided when a source of recommendations exists.\n"
 
 [[item]]
 id = "chrysopoet/fit/profile-signatures"
 horizon = "later"
 title = "A signature scheme for profiles that travel"
-adr = ["chrysopoet/fit/model-facts"]
-design = '''
-Defined by the product that collects recommendations.
-'''
+design = "Defined by the product that collects recommendations.\n"
 
 [[item]]
 id = "chrysopoet/fit/recommended-catalog"
 horizon = "later"
 title = "Verify provenance before importing a profile"
 after = ["chrysopoet/fit/profile-signatures"]
-design = '''
-Test a signed catalog against the model digest. Reject stale or mismatched facts and keep recommendations separate from measured overrides. Wait for a decision on the collector owner.
-'''
+design = "Test a signed catalog against the model digest. Reject stale or mismatched facts and keep recommendations separate from measured overrides. Wait for a decision on the collector owner.\n"
+
+# ---- inbox
