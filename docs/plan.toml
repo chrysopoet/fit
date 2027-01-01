@@ -2,17 +2,6 @@ namespace = "chrysopoet/fit"
 
 # ---- next
 
-[[item]]
-id = "chrysopoet/fit/kv-cache-paged-and-prefill-roofline"
-horizon = "next"
-title = "Extend KV-cache roofline in poet-fit-calc and lab-arch to paged KV blocks and Metal 4 MPP prefill"
-category = "experiment"
-design = "Grounded on materith/gpu/kv-cache-paged-and-prefill-attention (c5a5c81, batch 20270101T105412-0aac, 171/171 runs on Apple M5 Pro Metal 4, head_dim=128, GQA 4:1): extend the two-regime contiguous M=1 scalar Split-K roofline in poet-fit-calc and lab-arch to model (1) M=1 Split-K paged KV fragmentation overhead (+0.8-2.7% across B=16..64 up to 1 GiB), (2) zero-tgKV GQA-packed Metal 4 MPP FlashAttention-2 crossover across M=1..64 (1.38x at M=1, free M=4 speculative verify at 2.87x, 9.90x at M=64 / 15.08 TF/s), (3) the 5.72-5.81x tgKV staging cliff whenever paged block_size < BN=64 vs zero-copy device block tensor slices at block_size == 64 (16 KiB = 1 macOS ARM64 VM page, 14.88-14.97 TF/s), and (4) fused BM=32 prefill (18.19-19.60 TF/s) vs O(S^2) and BM=64. Zero llama-server needed; deterministic replay validation in poet-eval."
-acceptance = "Both poet-fit-calc and lab-arch predict paged-KV M=1/speculative-M/prefill latency and classify the B<64 tgKV staging cliff vs B==64 zero-copy regime with <=10% MAPE, 100% cliff/crossover direction accuracy, and 0.000 us cross-crate drift across all 57 Materith cells, archived in poet-eval and published as a v2 finding."
-evidence = ["materith/gpu/kv-cache-paged-and-prefill-attention@c5a5c81 (batch 20270101T105412-0aac, 171/171 runs, Apple M5 Pro Metal 4)"]
-count = 1
-last_observed = "2026-12-30"
-
 # ---- later
 
 [[item]]
