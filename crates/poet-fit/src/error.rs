@@ -2,9 +2,10 @@
 //! people and carries detail only. Both come from one table, so a variant without a code does not
 //! compile and the codes a command prints are never kept by hand.
 
-use std::fmt;
-
-macro_rules! errors {
+/// Defines a coded `Error` enum with `code()`, `CODES`, `examples()`, `Display`, and `Error`.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! define_errors {
     ($( $(#[$doc:meta])* $variant:ident { $($field:ident : $ty:ty),* } => $code:literal, $example:expr, $message:expr; )*) => {
         /// What went wrong. Match the variant, or [`Error::code`]; never the message.
         #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,15 +29,17 @@ macro_rules! errors {
             pub fn examples() -> Vec<Error> { vec![ $($example),* ] }
         }
 
-        impl fmt::Display for Error {
-            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        impl ::std::fmt::Display for Error {
+            fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
                 match self { $( Error::$variant { $($field),* } => { let _ = ($($field),*); write!(f, "{}", $message) } ),* }
             }
         }
+
+        impl ::std::error::Error for Error {}
     };
 }
 
-errors! {
+crate::define_errors! {
     /// No file, record or profile is known for this model.
     UnknownModel { id: String } => "unknown_model",
         Error::UnknownModel { id: "ab".into() }, format!("no facts are known for model {id}");
@@ -65,8 +68,6 @@ errors! {
     StoreFailed { detail: String } => "store_failed",
         Error::StoreFailed { detail: "disk full".into() }, format!("the store failed: {detail}");
 }
-
-impl std::error::Error for Error {}
 
 /// The result of a poet-fit call.
 pub type Result<T> = std::result::Result<T, Error>;

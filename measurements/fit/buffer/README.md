@@ -27,13 +27,13 @@ Keep port 18082 free. Budget 4 GiB and five minutes per grid.
 export MODEL HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
 cargo build --locked --offline -p poet-fit-cli
 spec=measurements/fit/buffer/smollm.toml
-ledgerbook spec check "$spec"
-ledgerbook spec run "$spec" --cell 2048-512
-ledgerbook spec run "$spec"
+poet-eval spec check "$spec"
+poet-eval spec run "$spec" --cell 2048-512
+poet-eval spec run "$spec"
 mlx_lm.convert --hf-path "$MODEL" --mlx-path "$D/q4" -q --q-bits 4 --q-group-size 64
 export MODEL="$D/q4"
-ledgerbook spec run "$spec" --cell 2048-512
-ledgerbook spec run "$spec"
+poet-eval spec run "$spec" --cell 2048-512
+poet-eval spec run "$spec"
 ```
 
 Smoke batches `20261227T232428-6000` and `20261227T232524-f80d` completed

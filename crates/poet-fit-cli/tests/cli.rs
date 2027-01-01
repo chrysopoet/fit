@@ -1,92 +1,30 @@
 //! The command as a person or a script uses it: the real binary, its standard output, its error
 //! text, its exit codes, and its JSON checked against its own schema.
 
+mod common;
 #[path = "../../poet-fit-gguf/tests/support/mod.rs"]
 mod support;
 
 use std::fs;
-use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
 
+use common::{assert_valid, json, schema, text, Env};
 use serde_json::{json, Value};
 use support::{dense_entries, model};
 
-struct Env {
-    dir: tempfile::TempDir,
+fn env_with_model() -> Env {
+    let env = Env::empty();
+    env.write("model.gguf", model("qwen3", &dense_entries(36, 8, 128)));
+    env
 }
 
-impl Env {
-    fn new() -> Env {
-        let dir = tempfile::tempdir().unwrap();
-        fs::write(
-            dir.path().join("model.gguf"),
-            model("qwen3", &dense_entries(36, 8, 128)),
-        )
-        .unwrap();
-        Env { dir }
-    }
-
-    fn path(&self, name: &str) -> PathBuf {
-        self.dir.path().join(name)
-    }
-
-    fn command(&self, args: &[&str]) -> Command {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_poet-fit"));
-        c.args(args)
-            .current_dir(self.dir.path())
-            .env("POET_FIT_DIR", self.path("store"))
-            .env_remove("NO_COLOR");
-        c
-    }
-
-    fn run(&self, args: &[&str]) -> Output {
-        self.command(args).stdin(Stdio::null()).output().unwrap()
-    }
-
-    fn run_with_input(&self, args: &[&str], input: &str) -> Output {
-        let mut child = self
-            .command(args)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
-        child
-            .stdin
-            .take()
-            .unwrap()
-            .write_all(input.as_bytes())
-            .unwrap();
-        child.wait_with_output().unwrap()
-    }
-}
-
-fn text(bytes: &[u8]) -> String {
-    String::from_utf8(bytes.to_vec()).unwrap()
-}
-
-fn json(bytes: &[u8]) -> Value {
-    serde_json::from_slice(bytes).unwrap_or_else(|e| panic!("not JSON ({e}): {}", text(bytes)))
-}
-
-fn schema() -> Value {
-    json(&Env::new().run(&["schema"]).stdout)
-}
-
-/// Checks a value against the schema of one output (or of the input) of the schema document.
-fn assert_valid(part: &str, name: &str, value: &Value) {
-    let mut root = schema();
-    root["$ref"] = json!(format!("#/{part}/{name}"));
-    let validator = jsonschema::validator_for(&root).unwrap();
-    let errors: Vec<String> = validator
-        .iter_errors(value)
-        .map(|e| e.to_string())
-        .collect();
-    assert!(
-        errors.is_empty(),
-        "{part}/{name} does not accept {value}: {errors:?}"
-    );
+fn fact_of(v: &Value, name: &str) -> Option<Value> {
+    v["facts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["fact"] == name)
+        .cloned()
 }
 
 fn record_json(model: &str, fact: &str, value: Value, machine: &str, at: u64) -> String {
@@ -104,7 +42,7 @@ fn model_id(env: &Env) -> String {
 
 #[test]
 fn inspect_refresh_and_explain_with_portable_fixtures() {
-    let env = Env::new();
+    let env = env_with_model();
     let output = env.run(&[
         "show",
         "model.gguf",
@@ -156,7 +94,7 @@ fn inspect_refresh_and_explain_with_portable_fixtures() {
 
 #[test]
 fn import_preview_refuses_changed_input_and_newer_recommendations() {
-    let env = Env::new();
+    let env = env_with_model();
     let id = model_id(&env);
     let input = |n| {
         profile_json(
@@ -178,7 +116,7 @@ fn import_preview_refuses_changed_input_and_newer_recommendations() {
 
 #[test]
 fn show_prints_the_facts_of_a_file_as_text_and_as_json() {
-    let env = Env::new();
+    let env = env_with_model();
     let o = env.run(&["show", "model.gguf"]);
     assert_eq!(o.status.code(), Some(0));
     assert!(text(&o.stderr).is_empty());
@@ -194,46 +132,35 @@ fn show_prints_the_facts_of_a_file_as_text_and_as_json() {
     assert_eq!(o.status.code(), Some(0));
     let v = json(&o.stdout);
     assert_valid("outputs", "show", &v);
-    let fact = |name: &str| {
-        v["facts"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|f| f["fact"] == name)
-            .cloned()
-    };
-    assert_eq!(fact("cache_bytes_per_token").unwrap()["value"], 147_456);
     assert_eq!(
-        fact("cache_bytes_per_token").unwrap()["conditions"],
+        fact_of(&v, "cache_bytes_per_token").unwrap()["value"],
+        147_456
+    );
+    assert_eq!(
+        fact_of(&v, "cache_bytes_per_token").unwrap()["conditions"],
         json!({"cache_type": "f16"})
     );
-    assert_eq!(fact("trained_context").unwrap()["unit"], "tokens");
+    assert_eq!(fact_of(&v, "trained_context").unwrap()["unit"], "tokens");
     assert!(
-        fact("generation_tokens_per_second").is_none(),
+        fact_of(&v, "generation_tokens_per_second").is_none(),
         "never measured, so absent"
     );
 }
 
 #[test]
 fn the_cache_type_changes_the_cache_fact() {
-    let env = Env::new();
+    let env = env_with_model();
     let v = json(
         &env.run(&["show", "model.gguf", "--cache-type", "q8_0", "--json"])
             .stdout,
     );
-    let cache = v["facts"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|f| f["fact"] == "cache_bytes_per_token")
-        .unwrap()
-        .clone();
+    let cache = fact_of(&v, "cache_bytes_per_token").unwrap();
     assert_eq!(cache["value"], 78_336);
 }
 
 #[test]
 fn a_recorded_value_is_read_back_and_the_newest_wins() {
-    let env = Env::new();
+    let env = env_with_model();
     let id = model_id(&env);
     for (value, at) in [(40.0, 10), (42.5, 30), (41.0, 20)] {
         let o = env.run_with_input(
@@ -245,13 +172,7 @@ fn a_recorded_value_is_read_back_and_the_newest_wins() {
     }
     let v = json(&env.run(&["show", "--id", &id, "--json"]).stdout);
     assert_valid("outputs", "show", &v);
-    let speed = v["facts"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|f| f["fact"] == "generation_tokens_per_second")
-        .unwrap()
-        .clone();
+    let speed = fact_of(&v, "generation_tokens_per_second").unwrap();
     assert_eq!(
         (
             speed["value"].clone(),
@@ -273,13 +194,7 @@ fn a_recorded_value_is_read_back_and_the_newest_wins() {
         &env.run(&["show", "--id", &id, "--machine", "m5", "--json"])
             .stdout,
     );
-    let speed = m5["facts"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|f| f["fact"] == "generation_tokens_per_second")
-        .unwrap()
-        .clone();
+    let speed = fact_of(&m5, "generation_tokens_per_second").unwrap();
     assert_eq!(
         speed["value"], 42.5,
         "the newer m1 record does not answer a question about m5"
@@ -288,7 +203,7 @@ fn a_recorded_value_is_read_back_and_the_newest_wins() {
 
 #[test]
 fn record_reads_a_file_with_input_and_stamps_the_time_when_none_is_given() {
-    let env = Env::new();
+    let env = env_with_model();
     let id = model_id(&env);
     let mut input = serde_json::from_str::<Value>(&record_json(
         &id,
@@ -312,7 +227,7 @@ fn record_reads_a_file_with_input_and_stamps_the_time_when_none_is_given() {
 
 #[test]
 fn list_prints_the_models_kept() {
-    let env = Env::new();
+    let env = env_with_model();
     assert_eq!(text(&env.run(&["list"]).stdout), "");
     assert_eq!(
         json(&env.run(&["list", "--json"]).stdout),
@@ -342,7 +257,7 @@ fn failure(env: &Env, args: &[&str]) -> (i32, Value, String) {
 
 #[test]
 fn errors_have_a_stable_code_one_line_of_text_and_the_exit_codes_of_the_principles() {
-    let env = Env::new();
+    let env = env_with_model();
     fs::write(env.path("notes.txt"), "hello").unwrap();
     let unknown = "ab".repeat(32);
     let cases: [(&[&str], i32, &str); 6] = [
@@ -373,7 +288,7 @@ fn errors_have_a_stable_code_one_line_of_text_and_the_exit_codes_of_the_principl
 
 #[test]
 fn json_before_a_usage_error_gives_a_json_error_wherever_it_is() {
-    let env = Env::new();
+    let env = env_with_model();
     let o = env.run(&["--json", "frobnicate"]);
     assert_eq!(
         (o.status.code(), json(&o.stderr)["error"]["code"].clone()),
@@ -388,7 +303,7 @@ fn json_before_a_usage_error_gives_a_json_error_wherever_it_is() {
 
 #[test]
 fn a_bad_record_is_refused_with_its_own_code_and_stores_nothing() {
-    let env = Env::new();
+    let env = env_with_model();
     let id = model_id(&env);
     let bad = |v: Value| env.run_with_input(&["record", "--json"], &v.to_string());
     let good = serde_json::from_str::<Value>(&record_json(
@@ -454,7 +369,7 @@ fn a_bad_record_is_refused_with_its_own_code_and_stores_nothing() {
 fn record_with_empty_standard_input_is_an_invalid_input_and_never_waits() {
     // With no terminal on standard input the command reads it to the end. The terminal case, which
     // stops with a usage error instead of waiting, needs a pseudo-terminal and is not run here.
-    let env = Env::new();
+    let env = env_with_model();
     let o = env.run(&["record", "--json"]);
     assert_eq!(
         (o.status.code(), json(&o.stderr)["error"]["code"].clone()),
@@ -464,7 +379,7 @@ fn record_with_empty_standard_input_is_an_invalid_input_and_never_waits() {
 
 #[test]
 fn every_command_has_help_and_the_record_help_names_the_schema() {
-    let env = Env::new();
+    let env = env_with_model();
     for args in [
         &["--help"][..],
         &["show", "--help"],
@@ -482,7 +397,7 @@ fn every_command_has_help_and_the_record_help_names_the_schema() {
 
 #[test]
 fn the_start_here_text_names_only_commands_that_run() {
-    let env = Env::new();
+    let env = env_with_model();
     let id = model_id(&env);
     fs::write(
         env.path("speed.json"),
@@ -568,7 +483,7 @@ fn the_schema_is_json_with_the_three_parts_and_lists_every_fact_and_error_code()
 
 #[test]
 fn the_schema_is_a_snapshot_so_a_change_to_the_interface_shows_in_review() {
-    let printed = text(&Env::new().run(&["schema"]).stdout);
+    let printed = text(&Env::empty().run(&["schema"]).stdout);
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/snapshots/schema.json");
     if std::env::var_os("UPDATE_SNAPSHOTS").is_some() {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -584,7 +499,7 @@ fn the_schema_is_a_snapshot_so_a_change_to_the_interface_shows_in_review() {
 
 #[test]
 fn the_input_schema_and_the_parser_accept_and_refuse_the_same_inputs() {
-    let env = Env::new();
+    let env = env_with_model();
     let id = model_id(&env);
     let good = serde_json::from_str::<Value>(&record_json(
         &id,
@@ -628,13 +543,10 @@ fn the_input_schema_and_the_parser_accept_and_refuse_the_same_inputs() {
         cond("engine", json!("")),
         cond("engine", json!(3)),
     ];
+    let mut root = schema().clone();
+    root["$ref"] = json!("#/input/record");
+    let validator = jsonschema::validator_for(&root).unwrap();
     for input in inputs {
-        let validator = jsonschema::validator_for(&{
-            let mut root = schema();
-            root["$ref"] = json!("#/input/record");
-            root
-        })
-        .unwrap();
         let by_schema = validator.is_valid(&input);
         let o = env.run_with_input(&["record", "--json"], &input.to_string());
         let by_parser = o.status.code() == Some(0);
@@ -649,22 +561,18 @@ fn the_input_schema_and_the_parser_accept_and_refuse_the_same_inputs() {
 
 /// An MLX model folder: a config and a weight file, as a download makes one.
 fn mlx_folder(env: &Env) -> PathBuf {
-    let dir = env.path("mlx-model");
-    fs::create_dir_all(&dir).unwrap();
-    fs::write(
-        dir.join("config.json"),
-        json!({"model_type": "qwen3", "num_hidden_layers": 28, "num_key_value_heads": 8, "head_dim": 128,
-               "max_position_embeddings": 40960, "num_attention_heads": 16, "sliding_window": null, "use_sliding_window": false})
-        .to_string(),
-    )
-    .unwrap();
-    fs::write(dir.join("model.safetensors"), [0u8; 64]).unwrap();
-    dir
+    let config = json!({
+        "model_type": "qwen3", "num_hidden_layers": 28, "num_key_value_heads": 8, "head_dim": 128,
+        "max_position_embeddings": 40960, "num_attention_heads": 16, "sliding_window": null,
+        "use_sliding_window": false
+    })
+    .to_string();
+    env.write_mlx("mlx-model", &config, 64)
 }
 
 #[test]
 fn an_mlx_folder_and_a_gguf_file_give_the_same_shape_of_output() {
-    let env = Env::new();
+    let env = env_with_model();
     let folder = mlx_folder(&env);
     let mlx = json(
         &env.run(&["show", folder.to_str().unwrap(), "--json"])
@@ -685,13 +593,7 @@ fn an_mlx_folder_and_a_gguf_file_give_the_same_shape_of_output() {
         mlx_names.iter().all(|n| names(&gguf).contains(n)),
         "{mlx_names:?}"
     );
-    let cache = mlx["facts"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|f| f["fact"] == "cache_bytes_per_token")
-        .unwrap()
-        .clone();
+    let cache = fact_of(&mlx, "cache_bytes_per_token").unwrap();
     assert_eq!(cache["value"], 114_688);
     assert_ne!(mlx["model"], gguf["model"]);
     assert!(
@@ -702,7 +604,7 @@ fn an_mlx_folder_and_a_gguf_file_give_the_same_shape_of_output() {
 
 #[test]
 fn an_mlx_folder_has_no_cache_fact_for_a_cache_type_that_is_not_mlxs() {
-    let env = Env::new();
+    let env = env_with_model();
     let folder = mlx_folder(&env);
     let v = json(
         &env.run(&[
@@ -731,7 +633,7 @@ fn an_mlx_folder_has_no_cache_fact_for_a_cache_type_that_is_not_mlxs() {
 
 #[test]
 fn a_folder_that_is_not_a_model_is_an_unsupported_format() {
-    let env = Env::new();
+    let env = env_with_model();
     let empty = env.path("empty");
     fs::create_dir_all(&empty).unwrap();
     let o = env.run(&["show", empty.to_str().unwrap(), "--json"]);
@@ -743,7 +645,7 @@ fn a_folder_that_is_not_a_model_is_an_unsupported_format() {
 
 #[test]
 fn show_prints_the_chat_template_facts_and_the_pooling_of_a_file() {
-    let env = Env::new();
+    let env = env_with_model();
     let with_template = support::gguf(
         3,
         &[
@@ -760,14 +662,7 @@ fn show_prints_the_chat_template_facts_and_the_pooling_of_a_file() {
     fs::write(env.path("templated.gguf"), with_template).unwrap();
     let v = json(&env.run(&["show", "templated.gguf", "--json"]).stdout);
     assert_valid("outputs", "show", &v);
-    let flag = |name: &str| {
-        v["facts"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|f| f["fact"] == name)
-            .map(|f| f["value"].clone())
-    };
+    let flag = |name: &str| fact_of(&v, name).map(|f| f["value"].clone());
     assert_eq!(flag("thinking_switch"), Some(json!(true)));
     assert_eq!(flag("tool_calling"), Some(json!(true)));
     assert_eq!(flag("roles_alternate"), Some(json!(false)));
@@ -797,18 +692,9 @@ fn profile_json(model: &str, source: &str, at: u64, facts: Value) -> String {
         .to_string()
 }
 
-fn fact_of(v: &Value, name: &str) -> Option<Value> {
-    v["facts"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|f| f["fact"] == name)
-        .cloned()
-}
-
 #[test]
 fn an_imported_profile_is_shown_with_its_source_and_a_new_one_from_the_source_replaces_it() {
-    let env = Env::new();
+    let env = env_with_model();
     let id = model_id(&env);
     let first = profile_json(
         &id,
@@ -872,7 +758,7 @@ fn an_imported_profile_is_shown_with_its_source_and_a_new_one_from_the_source_re
 
 #[test]
 fn import_reads_a_file_and_stamps_the_time_when_none_is_given() {
-    let env = Env::new();
+    let env = env_with_model();
     let id = model_id(&env);
     let doc = json!({"version": 1, "model": id, "source": "me", "facts": [{"fact": "thinking_switch", "value": true}]});
     fs::write(env.path("profile.json"), doc.to_string()).unwrap();
@@ -888,7 +774,7 @@ fn import_reads_a_file_and_stamps_the_time_when_none_is_given() {
 
 #[test]
 fn a_refused_profile_has_a_code_and_changes_nothing() {
-    let env = Env::new();
+    let env = env_with_model();
     let id = model_id(&env);
     let good = profile_json(
         &id,
@@ -951,7 +837,7 @@ fn a_refused_profile_has_a_code_and_changes_nothing() {
 
 #[test]
 fn the_import_schema_and_the_parser_accept_and_refuse_the_same_documents() {
-    let env = Env::new();
+    let env = env_with_model();
     let id = model_id(&env);
     let good = serde_json::from_str::<Value>(&profile_json(
         &id,
@@ -1000,7 +886,7 @@ fn the_import_schema_and_the_parser_accept_and_refuse_the_same_documents() {
             json!(vec![json!({"fact": "thinking_switch", "value": true}); 257]),
         ),
     ];
-    let mut root = schema();
+    let mut root = schema().clone();
     root["$ref"] = json!("#/input/import");
     let validator = jsonschema::validator_for(&root).unwrap();
     for input in inputs {

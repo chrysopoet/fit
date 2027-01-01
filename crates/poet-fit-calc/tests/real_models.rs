@@ -42,13 +42,9 @@ const MODELS: [(&str, u64, f64, f64); 4] = [
 ];
 
 #[test]
-#[ignore = "needs the pinned model files: set POET_FIT_MODELS (or PROPORTION_MODELS) and run in the 30-minute group"]
+#[ignore = "needs the pinned model files: set POET_FIT_MODELS and run in the 30-minute group"]
 fn the_facts_of_real_models_match_llama_cpp() {
-    let folder = PathBuf::from(
-        std::env::var("POET_FIT_MODELS")
-            .or_else(|_| std::env::var("PROPORTION_MODELS"))
-            .expect("POET_FIT_MODELS or PROPORTION_MODELS is set"),
-    );
+    let folder = PathBuf::from(std::env::var("POET_FIT_MODELS").expect("POET_FIT_MODELS is set"));
     let store = tempfile::tempdir().unwrap();
     let source = RecipebookFacts::new(Recipebook::new(
         GgufFiles,

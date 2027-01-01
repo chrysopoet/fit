@@ -1,5 +1,5 @@
-//! The ports: what proportion needs from the outside world. Each is implemented by an adapter, and
-//! by a fake in `proportion-testkit`, and every implementation passes the same contract tests.
+//! The ports: what `poet-fit-calc` needs from the outside world. Each is implemented by an adapter,
+//! and by a fake in `crate::testkit`, and every implementation passes the same contract tests.
 
 use std::path::Path;
 
@@ -71,7 +71,7 @@ pub trait EngineMemory {
     }
 }
 
-/// The machine proportion runs on.
+/// The machine `poet-fit-calc` runs on.
 pub trait Machine {
     /// The machine's total memory, and the GPU's limit where the system states one.
     ///

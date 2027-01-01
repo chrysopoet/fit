@@ -9,15 +9,15 @@ and the three supported prefill steps. Limit each to 90 seconds, with
 one repeat for fixture corrections. Stop on memory pressure. Check the
 packed bytes independently and reject an undersized value before running.
 
-From the checkout in a managed scratch session with the shared Ledgerbook database:
+From the checkout in a managed scratch session with the shared `poet-eval` database:
 
 ```sh
 export HF_HUB_OFFLINE=1 HF_HOME="$TMPDIR/hf" POET_FIT_DIR="$TMPDIR/book"
 export AFFINE_MODEL="$TMPDIR/fixture"
 cargo build --offline --locked -p poet-fit-cli
 python3 measurements/fit/affine/fixture.py
-ledgerbook spec run measurements/fit/affine/smoke.toml
-ledgerbook spec run measurements/fit/affine/spec.toml
+poet-eval spec run measurements/fit/affine/smoke.toml
+poet-eval spec run measurements/fit/affine/spec.toml
 ```
 
 Compare service peak footprint to the CLI estimate. Reject any peak over
@@ -26,7 +26,7 @@ This small fixture checks integration, without establishing accuracy on
 trained models, other devices or later conversion thresholds.
 
 The first smoke attempt (`20261227T192918-b1a7`) failed before inference.
-Ledgerbook resolves the body file from the working directory. With the
+`poet-eval` resolves the body file from the working directory. With the
 checkout-relative path, `20261227T192934-b79e` completed all 768 positions.
 
 All six cells in `20261227T193048-62c9` at `e7293f3` completed and
