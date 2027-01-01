@@ -781,238 +781,9 @@ pub fn estimate_kv_attention(
     kernel: AttentionKernel,
     hw: AttentionHardware,
 ) -> Result<KvAttentionEstimate, KvDecodeError> {
-    shape.validate()?;
-    layout.validate()?;
     hw.validate()?;
-
-    if matches!(
-        kernel,
-        AttentionKernel::MppFlash2 { .. } | AttentionKernel::MppMaterialized3Pass
-    ) && precision != KvPrecision::Fp16
-    {
-        return Err(KvDecodeError::UnsupportedCombination(
-            "mpp_kernels_require_fp16_kv",
-        ));
-    }
-
-    let vec_bytes = precision
-        .bytes_per_vector(shape.head_dim)
-        .ok_or(KvDecodeError::Overflow("kv_vector_bytes"))?;
-    let kv_bytes_per_layer = checked_product(
-        "kv_bytes_per_layer",
-        &[2, shape.kv_heads, shape.seq_len, vec_bytes],
-    )?;
-    let total_kv_bytes = kv_bytes_per_layer
-        .checked_mul(shape.layers)
-        .ok_or(KvDecodeError::Overflow("total_kv_bytes"))?;
-    let full_flops = checked_product(
-        "attention_flops_per_layer",
-        &[4, shape.q_heads, shape.query_len, shape.seq_len, shape.head_dim],
-    )?;
-    let attention_flops_per_layer = if shape.causal {
-        full_flops / 2
-    } else {
-        full_flops
-    };
-
-    match kernel {
-        AttentionKernel::ScalarSplitK => {
-            let in_slc_band = hw.decode.slc_bytes > 0
-                && kv_bytes_per_layer >= hw.decode.slc_bytes
-                && kv_bytes_per_layer <= hw.decode.slc_bytes.saturating_mul(2);
-            let band_bw_gbps = if in_slc_band {
-                hw.decode.dram_bandwidth_gbps * hw.decode.slc_boundary_factor
-            } else {
-                hw.decode.dram_bandwidth_gbps
-            };
-            let paged_mult = match layout.block_size() {
-                None => 1.0,
-                Some(block_size) => {
-                    1.0 + hw.scalar_paged_base_overhead
-                        + hw.scalar_paged_per_block_overhead / (block_size as f64)
-                }
-            };
-            let ridge_gflops = match precision {
-                KvPrecision::Fp16 => hw.decode.fp16_softmax_ridge_gflops,
-                KvPrecision::Int8PerHeadToken => hw.decode.int8_softmax_ridge_gflops,
-            };
-
-            let memory_time_per_layer_us =
-                (kv_bytes_per_layer as f64) * paged_mult / (band_bw_gbps * 1e3);
-            let compute_time_per_layer_us =
-                (attention_flops_per_layer as f64) / (ridge_gflops * 1e3);
-            let (body_us, regime) = if compute_time_per_layer_us > memory_time_per_layer_us {
-                (
-                    compute_time_per_layer_us,
-                    AttentionRegime::ScalarSoftmaxRidge,
-                )
-            } else if in_slc_band {
-                (memory_time_per_layer_us, AttentionRegime::ScalarSlcBoundary)
-            } else {
-                (
-                    memory_time_per_layer_us,
-                    AttentionRegime::ScalarMemoryBandwidth,
-                )
-            };
-            let estimated_per_layer_us = body_us + hw.decode.launch_overhead_us;
-            let estimated_total_us = estimated_per_layer_us * (shape.layers as f64);
-            let effective_bandwidth_gbps =
-                (kv_bytes_per_layer as f64) / (estimated_per_layer_us * 1e3);
-            let effective_tflops =
-                (attention_flops_per_layer as f64) / (estimated_per_layer_us * 1e6);
-
-            Ok(KvAttentionEstimate {
-                kernel,
-                precision,
-                layout,
-                access_path: PagedMppAccessPath::NotApplicable,
-                kv_bytes_per_layer,
-                total_kv_bytes,
-                attention_flops_per_layer,
-                memory_time_per_layer_us,
-                compute_time_per_layer_us,
-                estimated_per_layer_us,
-                estimated_total_us,
-                effective_bandwidth_gbps,
-                effective_tflops,
-                regime,
-            })
-        }
-        AttentionKernel::MppMaterialized3Pass => {
-            let score_pairs = checked_product(
-                "materialized_score_pairs",
-                &[shape.q_heads, shape.query_len, shape.seq_len],
-            )?;
-            let score_bytes = (score_pairs as f64) * hw.materialized_score_bytes_per_pair;
-            let total_dram_bytes = score_bytes + (kv_bytes_per_layer as f64);
-            let memory_time_per_layer_us =
-                total_dram_bytes / (hw.decode.dram_bandwidth_gbps * 1e3);
-            let compute_time_per_layer_us =
-                (attention_flops_per_layer as f64) / (hw.mpp_bm32_tflops * 1e6);
-            let (body_us, regime) = if compute_time_per_layer_us > memory_time_per_layer_us {
-                (
-                    compute_time_per_layer_us,
-                    AttentionRegime::MppDirectComputeRidge,
-                )
-            } else {
-                (
-                    memory_time_per_layer_us,
-                    AttentionRegime::MaterializedScoreBandwidth,
-                )
-            };
-            let estimated_per_layer_us = body_us + hw.decode.launch_overhead_us;
-            let estimated_total_us = estimated_per_layer_us * (shape.layers as f64);
-            let effective_bandwidth_gbps =
-                (kv_bytes_per_layer as f64) / (estimated_per_layer_us * 1e3);
-            let effective_tflops =
-                (attention_flops_per_layer as f64) / (estimated_per_layer_us * 1e6);
-
-            Ok(KvAttentionEstimate {
-                kernel,
-                precision,
-                layout,
-                access_path: PagedMppAccessPath::NotApplicable,
-                kv_bytes_per_layer,
-                total_kv_bytes,
-                attention_flops_per_layer,
-                memory_time_per_layer_us,
-                compute_time_per_layer_us,
-                estimated_per_layer_us,
-                estimated_total_us,
-                effective_bandwidth_gbps,
-                effective_tflops,
-                regime,
-            })
-        }
-        AttentionKernel::MppFlash2 { block_m, paging } => {
-            let access_path = match layout.block_size() {
-                None => PagedMppAccessPath::ContiguousDirect,
-                Some(block_size) => match paging {
-                    MppPagingMode::ForceTgKvStaging => PagedMppAccessPath::TgKvStagedCliff,
-                    MppPagingMode::Auto => {
-                        if block_size >= hw.mpp_bn_tokens
-                            && block_size.is_multiple_of(hw.mpp_bn_tokens)
-                        {
-                            PagedMppAccessPath::ZeroCopyBlockSlice
-                        } else {
-                            PagedMppAccessPath::TgKvStagedCliff
-                        }
-                    }
-                },
-            };
-
-            let (memory_time_per_layer_us, compute_time_per_layer_us, regime) = match access_path {
-                PagedMppAccessPath::TgKvStagedCliff => {
-                    let mem_us = (kv_bytes_per_layer as f64) / (hw.mpp_dram_bandwidth_gbps * 1e3);
-                    let comp_us =
-                        (attention_flops_per_layer as f64) / (hw.mpp_staged_tgkv_tflops * 1e6);
-                    (mem_us, comp_us, AttentionRegime::MppTgKvStagingCliff)
-                }
-                PagedMppAccessPath::ContiguousDirect | PagedMppAccessPath::ZeroCopyBlockSlice => {
-                    let paged_mult = if matches!(access_path, PagedMppAccessPath::ContiguousDirect)
-                    {
-                        1.0
-                    } else {
-                        1.0 + hw.mpp_direct_paged_overhead
-                    };
-                    let mem_us = (kv_bytes_per_layer as f64) * paged_mult
-                        / (hw.mpp_dram_bandwidth_gbps * 1e3);
-                    let mut effective_ridge_tflops = match block_m {
-                        MppBlockM::Bm32 => hw.mpp_bm32_tflops,
-                        MppBlockM::Bm64 => hw.mpp_bm32_tflops * hw.mpp_bm64_factor,
-                        MppBlockM::LinearLayout => hw.mpp_linear_tflops,
-                    };
-                    if hw.decode.slc_bytes > 0
-                        && kv_bytes_per_layer > hw.decode.slc_bytes
-                        && shape.query_len > 8
-                    {
-                        effective_ridge_tflops *= hw.mpp_slc_spill_compute_factor;
-                    }
-                    if shape.causal {
-                        let bm = match block_m {
-                            MppBlockM::Bm64 => 64.0,
-                            MppBlockM::Bm32 | MppBlockM::LinearLayout => 32.0,
-                        };
-                        effective_ridge_tflops /= 1.0 + 3.0 * bm / (shape.seq_len as f64);
-                    }
-                    let comp_us =
-                        (attention_flops_per_layer as f64) / (effective_ridge_tflops * 1e6);
-                    let reg = if comp_us > mem_us {
-                        AttentionRegime::MppDirectComputeRidge
-                    } else {
-                        AttentionRegime::MppDirectMemoryBandwidth
-                    };
-                    (mem_us, comp_us, reg)
-                }
-                PagedMppAccessPath::NotApplicable => unreachable!(),
-            };
-
-            let body_us = memory_time_per_layer_us.hypot(compute_time_per_layer_us);
-            let estimated_per_layer_us = body_us + hw.mpp_launch_overhead_us;
-            let estimated_total_us = estimated_per_layer_us * (shape.layers as f64);
-            let effective_bandwidth_gbps =
-                (kv_bytes_per_layer as f64) / (estimated_per_layer_us * 1e3);
-            let effective_tflops =
-                (attention_flops_per_layer as f64) / (estimated_per_layer_us * 1e6);
-
-            Ok(KvAttentionEstimate {
-                kernel,
-                precision,
-                layout,
-                access_path,
-                kv_bytes_per_layer,
-                total_kv_bytes,
-                attention_flops_per_layer,
-                memory_time_per_layer_us,
-                compute_time_per_layer_us,
-                estimated_per_layer_us,
-                estimated_total_us,
-                effective_bandwidth_gbps,
-                effective_tflops,
-                regime,
-            })
-        }
-    }
+    let prep = PreparedAttentionHardware::from_validated(hw);
+    estimate_prepared(shape, precision, layout, kernel, &prep)
 }
 
 /// Compares scalar Split-K against default fused zero-`tgKV` Metal 4 MPP FlashAttention-2 (`FP16`).
@@ -1140,6 +911,325 @@ pub fn compare_prefill_variants(
     })
 }
 
+#[derive(Clone, Copy)]
+struct PreparedAttentionHardware {
+    slc_bytes: u64,
+    slc_band_hi: u64,
+    scalar_launch_us: f64,
+    inv_dram_bw_e3: f64,
+    inv_slc_bw_e3: f64,
+    inv_fp16_ridge_e3: f64,
+    inv_int8_ridge_e3: f64,
+    scalar_paged_one_plus_base: f64,
+    scalar_paged_per_block_overhead: f64,
+    inv_mpp_dram_bw_e3: f64,
+    inv_mpp_paged_dram_bw_e3: f64,
+    mpp_bn_tokens: u64,
+    mpp_bn_is_pow2: bool,
+    mpp_bn_mask: u64,
+    inv_mpp_bm32_e6: f64,
+    inv_mpp_bm64_e6: f64,
+    inv_mpp_linear_e6: f64,
+    inv_mpp_staged_e6: f64,
+    inv_mpp_slc_spill: f64,
+    mpp_launch_us: f64,
+    materialized_score_bytes_per_pair: f64,
+}
+
+impl PreparedAttentionHardware {
+    #[inline]
+    fn from_validated(hw: AttentionHardware) -> Self {
+        let dram_e3 = hw.decode.dram_bandwidth_gbps * 1e3;
+        let mpp_bw_e3 = hw.mpp_dram_bandwidth_gbps * 1e3;
+        Self {
+            slc_bytes: hw.decode.slc_bytes,
+            slc_band_hi: hw.decode.slc_bytes.saturating_mul(2),
+            scalar_launch_us: hw.decode.launch_overhead_us,
+            inv_dram_bw_e3: 1.0 / dram_e3,
+            inv_slc_bw_e3: 1.0 / (dram_e3 * hw.decode.slc_boundary_factor),
+            inv_fp16_ridge_e3: 1.0 / (hw.decode.fp16_softmax_ridge_gflops * 1e3),
+            inv_int8_ridge_e3: 1.0 / (hw.decode.int8_softmax_ridge_gflops * 1e3),
+            scalar_paged_one_plus_base: 1.0 + hw.scalar_paged_base_overhead,
+            scalar_paged_per_block_overhead: hw.scalar_paged_per_block_overhead,
+            inv_mpp_dram_bw_e3: 1.0 / mpp_bw_e3,
+            inv_mpp_paged_dram_bw_e3: (1.0 + hw.mpp_direct_paged_overhead) / mpp_bw_e3,
+            mpp_bn_tokens: hw.mpp_bn_tokens,
+            mpp_bn_is_pow2: hw.mpp_bn_tokens.is_power_of_two(),
+            mpp_bn_mask: hw.mpp_bn_tokens.wrapping_sub(1),
+            inv_mpp_bm32_e6: 1.0 / (hw.mpp_bm32_tflops * 1e6),
+            inv_mpp_bm64_e6: 1.0 / (hw.mpp_bm32_tflops * hw.mpp_bm64_factor * 1e6),
+            inv_mpp_linear_e6: 1.0 / (hw.mpp_linear_tflops * 1e6),
+            inv_mpp_staged_e6: 1.0 / (hw.mpp_staged_tgkv_tflops * 1e6),
+            inv_mpp_slc_spill: 1.0 / hw.mpp_slc_spill_compute_factor,
+            mpp_launch_us: hw.mpp_launch_overhead_us,
+            materialized_score_bytes_per_pair: hw.materialized_score_bytes_per_pair,
+        }
+    }
+
+    #[inline(always)]
+    fn is_zero_copy_block(&self, block_size: u64) -> bool {
+        if self.mpp_bn_is_pow2 {
+            block_size >= self.mpp_bn_tokens && (block_size & self.mpp_bn_mask) == 0
+        } else {
+            block_size >= self.mpp_bn_tokens && block_size.is_multiple_of(self.mpp_bn_tokens)
+        }
+    }
+}
+
+#[inline(always)]
+fn fast_hypot(a: f64, b: f64) -> f64 {
+    if a < 1e150 && b < 1e150 {
+        (a * a + b * b).sqrt()
+    } else {
+        a.hypot(b)
+    }
+}
+
+#[inline(always)]
+fn validate_shape_fast(shape: &AttentionShape) -> Result<(), KvDecodeError> {
+    if (shape.layers
+        | shape.q_heads
+        | shape.kv_heads
+        | shape.head_dim
+        | shape.query_len
+        | shape.seq_len)
+        == 0
+    {
+        return shape.validate();
+    }
+    if !shape.q_heads.is_multiple_of(shape.kv_heads) {
+        return Err(KvDecodeError::Grouping);
+    }
+    Ok(())
+}
+
+#[inline(always)]
+fn estimate_prepared(
+    shape: AttentionShape,
+    precision: KvPrecision,
+    layout: KvLayout,
+    kernel: AttentionKernel,
+    prep: &PreparedAttentionHardware,
+) -> Result<KvAttentionEstimate, KvDecodeError> {
+    validate_shape_fast(&shape)?;
+    let block_size_opt = layout.block_size();
+    if block_size_opt == Some(0) {
+        return Err(KvDecodeError::Zero("block_size"));
+    }
+
+    let is_mpp = !matches!(kernel, AttentionKernel::ScalarSplitK);
+    if is_mpp && precision != KvPrecision::Fp16 {
+        return Err(KvDecodeError::UnsupportedCombination(
+            "mpp_kernels_require_fp16_kv",
+        ));
+    }
+
+    let vec_bytes = match precision {
+        KvPrecision::Fp16 => shape
+            .head_dim
+            .checked_mul(2)
+            .ok_or(KvDecodeError::Overflow("kv_vector_bytes"))?,
+        KvPrecision::Int8PerHeadToken => shape
+            .head_dim
+            .checked_add(2)
+            .ok_or(KvDecodeError::Overflow("kv_vector_bytes"))?,
+    };
+    let kv_bytes_per_layer = 2u64
+        .checked_mul(shape.kv_heads)
+        .and_then(|v| v.checked_mul(shape.seq_len))
+        .and_then(|v| v.checked_mul(vec_bytes))
+        .ok_or(KvDecodeError::Overflow("kv_bytes_per_layer"))?;
+    let total_kv_bytes = kv_bytes_per_layer
+        .checked_mul(shape.layers)
+        .ok_or(KvDecodeError::Overflow("total_kv_bytes"))?;
+    let full_flops = 4u64
+        .checked_mul(shape.q_heads)
+        .and_then(|v| v.checked_mul(shape.query_len))
+        .and_then(|v| v.checked_mul(shape.seq_len))
+        .and_then(|v| v.checked_mul(shape.head_dim))
+        .ok_or(KvDecodeError::Overflow("attention_flops_per_layer"))?;
+    let attention_flops_per_layer = if shape.causal {
+        full_flops >> 1
+    } else {
+        full_flops
+    };
+    let kv_bytes_f = kv_bytes_per_layer as f64;
+    let flops_f = attention_flops_per_layer as f64;
+
+    match kernel {
+        AttentionKernel::ScalarSplitK => {
+            let in_slc_band = prep.slc_bytes > 0
+                && kv_bytes_per_layer >= prep.slc_bytes
+                && kv_bytes_per_layer <= prep.slc_band_hi;
+            let inv_bw = if in_slc_band {
+                prep.inv_slc_bw_e3
+            } else {
+                prep.inv_dram_bw_e3
+            };
+            let paged_mult = match block_size_opt {
+                None => 1.0,
+                Some(b) => {
+                    prep.scalar_paged_one_plus_base
+                        + prep.scalar_paged_per_block_overhead / (b as f64)
+                }
+            };
+            let inv_ridge = match precision {
+                KvPrecision::Fp16 => prep.inv_fp16_ridge_e3,
+                KvPrecision::Int8PerHeadToken => prep.inv_int8_ridge_e3,
+            };
+            let memory_time_per_layer_us = (kv_bytes_f * paged_mult) * inv_bw;
+            let compute_time_per_layer_us = flops_f * inv_ridge;
+            let (body_us, regime) = if compute_time_per_layer_us > memory_time_per_layer_us {
+                (
+                    compute_time_per_layer_us,
+                    AttentionRegime::ScalarSoftmaxRidge,
+                )
+            } else if in_slc_band {
+                (memory_time_per_layer_us, AttentionRegime::ScalarSlcBoundary)
+            } else {
+                (
+                    memory_time_per_layer_us,
+                    AttentionRegime::ScalarMemoryBandwidth,
+                )
+            };
+            let estimated_per_layer_us = body_us + prep.scalar_launch_us;
+            let inv_est = 1.0 / estimated_per_layer_us;
+            Ok(KvAttentionEstimate {
+                kernel,
+                precision,
+                layout,
+                access_path: PagedMppAccessPath::NotApplicable,
+                kv_bytes_per_layer,
+                total_kv_bytes,
+                attention_flops_per_layer,
+                memory_time_per_layer_us,
+                compute_time_per_layer_us,
+                estimated_per_layer_us,
+                estimated_total_us: estimated_per_layer_us * (shape.layers as f64),
+                effective_bandwidth_gbps: kv_bytes_f * (inv_est * 1e-3),
+                effective_tflops: flops_f * (inv_est * 1e-6),
+                regime,
+            })
+        }
+        AttentionKernel::MppMaterialized3Pass => {
+            let score_pairs = shape
+                .q_heads
+                .checked_mul(shape.query_len)
+                .and_then(|v| v.checked_mul(shape.seq_len))
+                .ok_or(KvDecodeError::Overflow("materialized_score_pairs"))?;
+            let total_dram_bytes =
+                (score_pairs as f64) * prep.materialized_score_bytes_per_pair + kv_bytes_f;
+            let memory_time_per_layer_us = total_dram_bytes * prep.inv_dram_bw_e3;
+            let compute_time_per_layer_us = flops_f * prep.inv_mpp_bm32_e6;
+            let (body_us, regime) = if compute_time_per_layer_us > memory_time_per_layer_us {
+                (
+                    compute_time_per_layer_us,
+                    AttentionRegime::MppDirectComputeRidge,
+                )
+            } else {
+                (
+                    memory_time_per_layer_us,
+                    AttentionRegime::MaterializedScoreBandwidth,
+                )
+            };
+            let estimated_per_layer_us = body_us + prep.scalar_launch_us;
+            let inv_est = 1.0 / estimated_per_layer_us;
+            Ok(KvAttentionEstimate {
+                kernel,
+                precision,
+                layout,
+                access_path: PagedMppAccessPath::NotApplicable,
+                kv_bytes_per_layer,
+                total_kv_bytes,
+                attention_flops_per_layer,
+                memory_time_per_layer_us,
+                compute_time_per_layer_us,
+                estimated_per_layer_us,
+                estimated_total_us: estimated_per_layer_us * (shape.layers as f64),
+                effective_bandwidth_gbps: kv_bytes_f * (inv_est * 1e-3),
+                effective_tflops: flops_f * (inv_est * 1e-6),
+                regime,
+            })
+        }
+        AttentionKernel::MppFlash2 { block_m, paging } => {
+            let access_path = match block_size_opt {
+                None => PagedMppAccessPath::ContiguousDirect,
+                Some(block_size) => match paging {
+                    MppPagingMode::ForceTgKvStaging => PagedMppAccessPath::TgKvStagedCliff,
+                    MppPagingMode::Auto => {
+                        if prep.is_zero_copy_block(block_size) {
+                            PagedMppAccessPath::ZeroCopyBlockSlice
+                        } else {
+                            PagedMppAccessPath::TgKvStagedCliff
+                        }
+                    }
+                },
+            };
+
+            let (memory_time_per_layer_us, compute_time_per_layer_us, regime) = match access_path {
+                PagedMppAccessPath::TgKvStagedCliff => (
+                    kv_bytes_f * prep.inv_mpp_dram_bw_e3,
+                    flops_f * prep.inv_mpp_staged_e6,
+                    AttentionRegime::MppTgKvStagingCliff,
+                ),
+                PagedMppAccessPath::ContiguousDirect | PagedMppAccessPath::ZeroCopyBlockSlice => {
+                    let mem_us = if matches!(access_path, PagedMppAccessPath::ContiguousDirect) {
+                        kv_bytes_f * prep.inv_mpp_dram_bw_e3
+                    } else {
+                        kv_bytes_f * prep.inv_mpp_paged_dram_bw_e3
+                    };
+                    let mut inv_ridge_e6 = match block_m {
+                        MppBlockM::Bm32 => prep.inv_mpp_bm32_e6,
+                        MppBlockM::Bm64 => prep.inv_mpp_bm64_e6,
+                        MppBlockM::LinearLayout => prep.inv_mpp_linear_e6,
+                    };
+                    if prep.slc_bytes > 0
+                        && kv_bytes_per_layer > prep.slc_bytes
+                        && shape.query_len > 8
+                    {
+                        inv_ridge_e6 *= prep.inv_mpp_slc_spill;
+                    }
+                    if shape.causal {
+                        let bm = match block_m {
+                            MppBlockM::Bm64 => 192.0,
+                            MppBlockM::Bm32 | MppBlockM::LinearLayout => 96.0,
+                        };
+                        inv_ridge_e6 *= 1.0 + bm / (shape.seq_len as f64);
+                    }
+                    let comp_us = flops_f * inv_ridge_e6;
+                    let reg = if comp_us > mem_us {
+                        AttentionRegime::MppDirectComputeRidge
+                    } else {
+                        AttentionRegime::MppDirectMemoryBandwidth
+                    };
+                    (mem_us, comp_us, reg)
+                }
+                PagedMppAccessPath::NotApplicable => unreachable!(),
+            };
+
+            let body_us = fast_hypot(memory_time_per_layer_us, compute_time_per_layer_us);
+            let estimated_per_layer_us = body_us + prep.mpp_launch_us;
+            let inv_est = 1.0 / estimated_per_layer_us;
+            Ok(KvAttentionEstimate {
+                kernel,
+                precision,
+                layout,
+                access_path,
+                kv_bytes_per_layer,
+                total_kv_bytes,
+                attention_flops_per_layer,
+                memory_time_per_layer_us,
+                compute_time_per_layer_us,
+                estimated_per_layer_us,
+                estimated_total_us: estimated_per_layer_us * (shape.layers as f64),
+                effective_bandwidth_gbps: kv_bytes_f * (inv_est * 1e-3),
+                effective_tflops: flops_f * (inv_est * 1e-6),
+                regime,
+            })
+        }
+    }
+}
+
 /// Evaluates a batch of attention configurations against a shared calibrated [`AttentionHardware`],
 /// clearing and filling `out` in order with exact parity to [`estimate_kv_attention`].
 pub fn evaluate_attention_sweep(
@@ -1148,15 +1238,16 @@ pub fn evaluate_attention_sweep(
     out: &mut Vec<KvAttentionEstimate>,
 ) -> Result<(), KvDecodeError> {
     hw.validate()?;
+    let prep = PreparedAttentionHardware::from_validated(hw);
     out.clear();
     out.reserve(queries.len());
     for query in queries {
-        out.push(estimate_kv_attention(
+        out.push(estimate_prepared(
             query.shape,
             query.precision,
             query.layout,
             query.kernel,
-            hw,
+            &prep,
         )?);
     }
     Ok(())
@@ -1324,12 +1415,9 @@ mod tests {
             classify_paged_mpp_block_size(64, hw).unwrap(),
             PagedMppAccessPath::ZeroCopyBlockSlice
         );
-        let cliff = compare_paged_mpp_cliff(
-            AttentionShape::new(1, 32, 8, 128, 64, 8_192, false),
-            16,
-            hw,
-        )
-        .unwrap();
+        let cliff =
+            compare_paged_mpp_cliff(AttentionShape::new(1, 32, 8, 128, 64, 8_192, false), 16, hw)
+                .unwrap();
         assert!(cliff.cliff_triggered);
         assert_eq!(cliff.candidate.regime, AttentionRegime::MppTgKvStagingCliff);
         assert_eq!(
@@ -1339,11 +1427,9 @@ mod tests {
         assert!(cliff.zero_copy_speedup > 5.0);
 
         // 4. Fused BM=32 prefill beats materialized 3-pass O(S^2), BM=64, and linear layout.
-        let prefill_full = compare_prefill_variants(
-            AttentionShape::new(1, 32, 8, 128, 2_048, 2_048, false),
-            hw,
-        )
-        .unwrap();
+        let prefill_full =
+            compare_prefill_variants(AttentionShape::new(1, 32, 8, 128, 2_048, 2_048, false), hw)
+                .unwrap();
         assert!(prefill_full.bm32_speedup_vs_materialized > 2.2);
         assert!(prefill_full.bm32_speedup_vs_bm64 > 1.1);
         assert!(prefill_full.bm32_speedup_vs_linear > 2.2);
@@ -1401,8 +1487,45 @@ mod tests {
         evaluate_attention_sweep(&queries, hw, &mut sweep).unwrap();
         assert_eq!(sweep.len(), queries.len());
         for (q, est) in queries.iter().zip(sweep.iter()) {
-            let single = estimate_kv_attention(q.shape, q.precision, q.layout, q.kernel, hw).unwrap();
+            let single =
+                estimate_kv_attention(q.shape, q.precision, q.layout, q.kernel, hw).unwrap();
             assert_eq!(est, &single);
         }
+
+        // 7. Edge cases: B=96 non-multiple triggers cliff, B=128 multiple stays zero-copy,
+        //    ForceTgKvStaging overrides B=64 to cliff, and from_decode matches estimate_kv_decode.
+        assert_eq!(
+            classify_paged_mpp_block_size(96, hw).unwrap(),
+            PagedMppAccessPath::TgKvStagedCliff
+        );
+        assert_eq!(
+            classify_paged_mpp_block_size(128, hw).unwrap(),
+            PagedMppAccessPath::ZeroCopyBlockSlice
+        );
+        let forced = estimate_kv_attention(
+            AttentionShape::new(1, 32, 8, 128, 64, 8_192, false),
+            KvPrecision::Fp16,
+            KvLayout::PagedShuffled { block_size: 64 },
+            AttentionKernel::MppFlash2 {
+                block_m: MppBlockM::Bm32,
+                paging: MppPagingMode::ForceTgKvStaging,
+            },
+            hw,
+        )
+        .unwrap();
+        assert!(forced.hits_tgkv_staging_cliff());
+        assert_eq!(forced.regime, AttentionRegime::MppTgKvStagingCliff);
+
+        let dec_shape = DecodeShape::new(32, 32, 8, 128, 32_768);
+        let legacy = estimate_kv_decode(dec_shape, KvPrecision::Fp16, hw.decode).unwrap();
+        let unified = estimate_kv_attention(
+            AttentionShape::from_decode(dec_shape),
+            KvPrecision::Fp16,
+            KvLayout::Contiguous,
+            AttentionKernel::ScalarSplitK,
+            hw,
+        )
+        .unwrap();
+        assert!((legacy.estimated_total_us - unified.estimated_total_us).abs() < 1e-9);
     }
 }

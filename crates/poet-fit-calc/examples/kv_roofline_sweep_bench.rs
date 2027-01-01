@@ -8,13 +8,15 @@
 use std::time::Instant;
 
 use poet_fit_calc::kv_decode::{
-    AttentionHardware, AttentionKernel, AttentionQuery, AttentionShape, KvAttentionEstimate,
-    KvLayout, KvPrecision, MppBlockM, MppPagingMode, evaluate_attention_sweep,
+    evaluate_attention_sweep, AttentionHardware, AttentionKernel, AttentionQuery, AttentionShape,
+    KvAttentionEstimate, KvLayout, KvPrecision, MppBlockM, MppPagingMode,
 };
 
 fn build_sweep_grid() -> Vec<AttentionQuery> {
     let mut queries = Vec::with_capacity(8_192);
-    let seq_lens = [2_048u64, 4_096, 8_192, 16_384, 32_768, 65_536, 131_072, 262_144];
+    let seq_lens = [
+        2_048u64, 4_096, 8_192, 16_384, 32_768, 65_536, 131_072, 262_144,
+    ];
     let query_lens = [1u64, 4, 8, 16, 32, 64, 256, 512];
     let layers_set = [1u64, 32];
     let gqa_set = [(8u64, 8u64), (32, 8), (64, 8), (32, 4)];
