@@ -101,4 +101,13 @@ design = "Grounded on materith/gpu/chunked-prefill-decode-interference-metal4 (m
 acceptance = "Both poet-fit-calc and lab-arch predict Metal 4 NA tile-aligned vs unaligned spill cliffs, unified vs split ragged-attention crossover, single-queue tile-aligned ITL SLA Pareto frontier over dual-queue CB preemption, and <1.7% SLC eviction across pinned Materith 20270101T183334-fdac cells with <=10% MAPE, 100% directional accuracy, and 0.000 us cross-crate drift, archived in poet-eval and published as a canonical v2 finding."
 evidence = ["materith/gpu/chunked-prefill-decode-interference-metal4@5702a19 (batch 20270101T183334-fdac, 204/204 runs, Apple M5 Pro Metal 4, evolve g6-c6 +27.06% ABBA)"]
 
+[[item]]
+id = "chrysopoet/fit/w4a8-int8-metal4-na-roofline"
+horizon = "later"
+title = "Extend Metal 4 quantized GEMM roofline in poet-fit-calc and lab-arch to W4A8/W8A8 NA and M=1 decode crossover"
+category = "experiment"
+design = "Grounded on materith/gpu/w4a8-int8-metal4-na-roofline (materith/gpu#32 @ 211f371, rev d7c9839, batch 20270101T190256-f651, 393/393 interleaved runs on Apple M5 Pro Metal 4, 100% FP64 parity <=2.27e-4, 3/3 --corrupt-scale controls rejected, 0 swap; cr8lab evolve g3-c6 +12.87% ABBA 3x2, holdout_ok=true): extend quantized matmul throughput and weight-footprint rooflines in poet-fit-calc and lab-arch to model (1) QServe W4A8 G=32 + 1-CB block-128 QuaRot FWHT (4.26 bpw vs W4A16 Q4_0 4.50 bpw) delivering 32.21 TOPS e2e at M=1024 (1.57x W4A16, 1.26x MPS FP16) and beating W8A8+DQ across M=8..64 (1.41x W4A16 GEMV at M=8; 25.38-26.12 vs 18.96 TOPS at M=64) while matching W4A16 outlier20x SNR within 0.065 dB (20.215 vs 20.280 dB), (2) W8A8+DQ (8.01 bpw) crossing over at M>=128 to 44.36-44.73 TOPS e2e (47.74T raw), (3) M=1 decode negative boundary where W4A16 SIMD GEMV wins 1.12x (0.0395 ms, 239.5 GB/s vs 0.0440 ms W4A8 GEMV / 0.0769 ms W4A8 NA), and (4) inner-K FP-flush cliff penalties (3.29-3.76x at G=128, 9.16-11.92x at G=32) plus SmoothQuant vs QuaRot SNR tradeoff at G=128."
+acceptance = "Both poet-fit-calc and lab-arch predict W4A8 G=32/128 vs W4A16 vs W8A8+DQ throughput and bpw envelopes across M=1..1024, M=1 W4A16 SIMD GEMV dominance, M=8..64 W4A8 NA wins, M>=128 W8A8 crossover, and inner-K FP-flush cliffs with <=10% MAPE, 100% directional accuracy, and 0.000 us cross-crate drift across pinned Materith 20270101T190256-f651 cells, archived in poet-eval and published as a canonical v2 finding."
+evidence = ["materith/gpu/w4a8-int8-metal4-na-roofline@d7c9839 (materith/gpu#32 @ 211f371, batch 20270101T190256-f651, 393/393 runs, Apple M5 Pro Metal 4)"]
+
 # ---- inbox
