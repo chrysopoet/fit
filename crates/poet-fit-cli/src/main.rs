@@ -7,7 +7,7 @@ mod schema;
 mod units;
 
 use std::io::{IsTerminal, Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -225,18 +225,26 @@ pub(crate) fn out(line: &str) -> Result<(), Failure> {
     }
 }
 
-fn book(cli: &Cli) -> Result<Recipebook<Formats, FsStore>, Failure> {
-    let dir = poet_fit_fs::location(cli.store.as_deref(), &|name| std::env::var(name).ok())
-        .map_err(|e| Failure::from_core(&e))?;
-    let store = match &cli.command {
-        Command::Show(args) if args.inspect => FsStore::inspect(&dir),
-        Command::Import(args) if args.dry_run => FsStore::inspect(&dir),
-        _ => FsStore::open(&dir).map_err(|e| Failure::from_core(&e))?,
+pub(crate) fn open_book(
+    store: Option<&Path>,
+    inspect: bool,
+) -> poet_fit::Result<Recipebook<Formats, FsStore>> {
+    let dir = poet_fit_fs::location(store, &|name| std::env::var(name).ok())?;
+    let store = if inspect {
+        FsStore::inspect(&dir)
+    } else {
+        FsStore::open(&dir)?
     };
     Ok(Recipebook::new(
         Formats::new().with(GgufFiles).with(MlxFiles),
         store,
     ))
+}
+
+fn book(cli: &Cli) -> Result<Recipebook<Formats, FsStore>, Failure> {
+    let inspect = matches!(&cli.command, Command::Show(args) if args.inspect)
+        || matches!(&cli.command, Command::Import(args) if args.dry_run);
+    open_book(cli.store.as_deref(), inspect).map_err(|e| Failure::from_core(&e))
 }
 
 fn run(cli: &Cli) -> Result<(), Failure> {
@@ -290,7 +298,7 @@ fn show(cli: &Cli, args: &ShowArgs) -> Result<(), Failure> {
     let model = match (&args.file, &args.id) {
         (Some(file), _) => ModelRef::File(file.clone()),
         (None, Some(id)) => ModelRef::Id(ModelId::parse(id).map_err(|e| Failure::from_core(&e))?),
-        (None, None) => return Err(Failure::usage("give a model file or --id")),
+        (None, None) => unreachable!("clap model ArgGroup requires file or --id"),
     };
     let mode = if args.inspect {
         poet_fit::LookupMode::Inspect

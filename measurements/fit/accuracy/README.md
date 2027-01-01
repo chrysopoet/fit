@@ -1,11 +1,11 @@
 # Checking the archived memory predictions
 
-From the product root run `sh measurements/fit/accuracy/check.sh` with jq and
-Ledgerbook on PATH. The original Proportion workspace supplies the archive.
-Set `LEDGERBOOK_DB` to point to a copy. No inference service runs.
+From the product root run `sh measurements/fit/accuracy/check.sh` with `jq` and
+`poet-eval` (formerly `ledgerbook`) on `PATH`. The original `proportion` workspace supplies the
+historical archive (`LEDGERBOOK_DB` points to a copy). No inference service runs.
 
 Each output object names a group and its peak metric, gives each run ID
-and both figures in MiB, and includes Ledgerbook's median absolute error
+and both figures in MiB, and includes `poet-eval`'s median absolute error
 and maximum signed error. Both percentages divide by the prediction.
 A positive signed error means the engine used more than predicted.
 Use the exit status to judge the whole grid. A failure can follow some output.

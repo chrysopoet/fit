@@ -8,7 +8,7 @@ cell and 15 minutes total. One process at a time, four CPU threads,
 flash attention, 512-token microbatch, no warmup. Stop on memory pressure.
 The control must detect a mismatch even when combined bytes agree.
 
-Use the shared Ledgerbook database and run from the product checkout.
+Use the shared `poet-eval` (formerly Ledgerbook) database and run from the product checkout.
 
 ```sh
 export LEDGERBOOK_DB="$HOME/.chrysopoet/workspaces/chrysopoet/ledgerbook/ledgerbook.db"
@@ -40,7 +40,7 @@ and one decode update. Each runtime cache supplies its allocated length.
 ```sh
 python3 measurements/window/verify.py control
 cargo build --locked --offline -p poet-fit-mlx --example window_mlx
-PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1 ledgerbook spec run measurements/window/mlx.toml
+PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1 poet-eval spec run measurements/window/mlx.toml
 ```
 
 Batch `20261227T191633-8cb0` at `6246321` matched both runtime payloads

@@ -9,10 +9,9 @@ Compare the original f16 cache and the packed cache with the reader, and
 verify the converted array size against direct quantized allocation.
 
 ```sh
-export LEDGERBOOK_DB="$HOME/.chrysopoet/workspaces/chrysopoet/ledgerbook/ledgerbook.db"
 python3 measurements/affine/check.py control
 cargo build --offline --locked -p poet-fit-mlx --example window_mlx
-HF_HUB_OFFLINE=1 ledgerbook spec run measurements/affine/spec.toml
+HF_HUB_OFFLINE=1 poet-eval spec run measurements/affine/spec.toml
 ```
 
 Combined bytes count both live payloads. Allocator pools, conversion

@@ -1,42 +1,8 @@
-//! The errors of proportion. Each has a constant code that a caller matches; the message is for
+//! The errors of poet-fit-calc. Each has a constant code that a caller matches; the message is for
 //! people and carries detail only. Both come from one table, so a variant without a code does not
 //! compile and the codes a command prints are never kept by hand.
 
-use std::fmt;
-
-macro_rules! errors {
-    ($( $(#[$doc:meta])* $variant:ident { $($field:ident : $ty:ty),* } => $code:literal, $example:expr, $message:expr; )*) => {
-        /// What went wrong. Match the variant, or [`Error::code`]; never the message.
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub enum Error {
-            $( $(#[$doc])* $variant { $(
-                /// Detail of the error.
-                $field: $ty
-            ),* } ),*
-        }
-
-        impl Error {
-            /// The constant code of this error.
-            pub fn code(&self) -> &'static str {
-                match self { $( Error::$variant { .. } => $code ),* }
-            }
-
-            /// Every code an error can carry, in the order of the table.
-            pub const CODES: &'static [&'static str] = &[ $($code),* ];
-
-            /// One example of each error, in the order of [`Error::CODES`].
-            pub fn examples() -> Vec<Error> { vec![ $($example),* ] }
-        }
-
-        impl fmt::Display for Error {
-            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                match self { $( Error::$variant { $($field),* } => { let _ = ($($field),*); write!(f, "{}", $message) } ),* }
-            }
-        }
-    };
-}
-
-errors! {
+poet_fit::define_errors! {
     /// The model could not be read, or is not in a format the source of facts reads.
     ModelUnreadable { model: String, detail: String } => "model_unreadable",
         Error::ModelUnreadable { model: "m.gguf".into(), detail: "no such file".into() }, format!("cannot read the model {model}: {detail}");
@@ -60,7 +26,5 @@ errors! {
         Error::MachineUnreadable { detail: "the system gave no total memory".into() }, format!("cannot read the machine's memory: {detail}");
 }
 
-impl std::error::Error for Error {}
-
-/// The result of a proportion call.
+/// The result of a poet-fit-calc call.
 pub type Result<T> = std::result::Result<T, Error>;

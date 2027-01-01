@@ -22,10 +22,9 @@ Results go to standard output, errors to standard error as `poet-fit: <message>`
 
 | Exit code | Meaning |
 |---|---|
-| 0 | Done (and on `check`/`fit`, the model fits) |
+| 0 | Done (including `check`/`fit` estimation, whether or not the model fits) |
 | 1 | A file, the store, the machine or the output could not be read or written |
 | 2 | The request was wrong: usage, invalid input, an unknown model, a file in no supported format |
-| 3 | `check` or `fit` found the model does not fit the budget (without `--explain`) |
 | 141 | Output closed |
 
 ## A record

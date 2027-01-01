@@ -11,16 +11,15 @@ server. One f16 KVCache with eight 128-wide heads, growing by one
 position after exactly 8192 or 16384 positions. Reset the live peak just
 before the last update, and observe live peak, active and retained bytes
 after evaluation. Subtract neither input nor allocator overhead. Compare
-the physical process footprint separately through Ledgerbook. Use three
+the physical process footprint separately through `poet-eval`. Use three
 interleaved repeats per case, up to 45 seconds each, one correction
 batch if needed. Stop on host pressure. Reject missing or corrupted KV
 entries before interpreting the sizes. A peak at or above the two KV
 payloads disallows dropping the second copy on this evidence.
 
 ```sh
-export LEDGERBOOK_DB="$HOME/.chrysopoet/workspaces/chrysopoet/ledgerbook/ledgerbook.db"
 python3 measurements/fit/pool/probe.py control
-HF_HUB_OFFLINE=1 ledgerbook spec run measurements/fit/pool/spec.toml
+HF_HUB_OFFLINE=1 poet-eval spec run measurements/fit/pool/spec.toml
 ```
 
 In batch `20261227T193427-89d4` at `bff0f84` all twelve checks passed.

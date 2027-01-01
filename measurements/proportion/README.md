@@ -1,6 +1,6 @@
 # Fit accuracy measurements
 
-The accuracy measurements of [`poet-fit-calc`](../../crates/poet-fit-calc/README.md)'s predictions (formerly the `proportion` product; see [model-facts](../../docs/adr/model-facts.md)). Each spec starts one inference engine for each cell of a grid (a model, a context, a cache type), sends it one request, and records the engine's peak memory next to what `poet-fit check` predicted before the engine started. The runs go into a ledgerbook workspace, not into this folder.
+The accuracy measurements of [`poet-fit-calc`](../../crates/poet-fit-calc/README.md)'s predictions (formerly the `proportion` product; see [model-facts](../../docs/adr/model-facts.md)). Each spec starts one inference engine for each cell of a grid (a model, a context, a cache type), sends it one request, and records the engine's peak memory next to what `poet-fit check` predicted before the engine started. The runs go into a `poet-eval` workspace, not into this folder.
 
 ## What is here
 
@@ -18,9 +18,9 @@ The accuracy measurements of [`poet-fit-calc`](../../crates/poet-fit-calc/README
 
 ## What the specs need
 
-- **Programs on the `PATH`:** `ledgerbook`, `poet-fit`, and for each spec its engine: `llama-server` and `llama-fit-params` (build b12681), `mlx_lm.server` (`mlx-lm` 0.32.2 on `mlx` 0.32.5). The engines are not installed by anything here.
+- **Programs on the `PATH`:** `poet-eval` (formerly `ledgerbook`), `poet-fit`, and for each spec its engine: `llama-server` and `llama-fit-params` (build b12681), `mlx_lm.server` (`mlx-lm` 0.32.2 on `mlx` 0.32.5). The engines are not installed by anything here.
 - **Models, placed locally under `./models` (GGUF) and `./mlx-models` (MLX) before running:** four GGUF files for llama.cpp, and the MLX model folders `mlx-community/Qwen3-4B-4bit`, `Devstral-Small-2-24B-Instruct-2512-4bit`, `Qwen3.8-27B-4bit`, `Qwen3.6-27B-4bit`, `Qwen3-1.7B-4bit`, `Llama-3.2-3B-Instruct-4bit`, `Qwen2.5-7B-Instruct-4bit` and `gemma-2-9b-it-4bit`. Model files and local symlinks are not checked into git.
-- **A ledgerbook workspace:** `workroom init --name recipebook` in this checkout, once, or pass `--db`.
+- **A `poet-eval` workspace:** `poet-workspace init --name fit` in this checkout, once, or pass `--db`.
 - **A machine like the one measured:** an Apple M5 Pro with 24 GiB, the whole model on the GPU. The MLX specs run on macOS only. Ports 18080 (llama.cpp) and 18082 (MLX) must be free.
 
 ## How to use them
@@ -28,11 +28,11 @@ The accuracy measurements of [`poet-fit-calc`](../../crates/poet-fit-calc/README
 Run a spec from this folder, so the relative paths in it resolve:
 
 ```sh
-ledgerbook spec check llamacpp-memory.toml    # the cells, and how many runs; runs nothing
-ledgerbook spec run llamacpp-memory.toml      # runs every cell and records every run
+poet-eval spec check llamacpp-memory.toml    # the cells, and how many runs; runs nothing
+poet-eval spec run llamacpp-memory.toml      # runs every cell and records every run
 ```
 
-Read the runs with `ledgerbook summary` on the observation `proportion_estimate`, giving the condition that names the buffer figure the run assumed. Without it, runs made with an earlier figure are summarised with the new ones.
+Read the runs with `poet-eval summary` on the observation `proportion_estimate`, giving the condition that names the buffer figure the run assumed. Without it, runs made with an earlier figure are summarised with the new ones.
 
 | Spec | `--measurement` | `--condition` |
 |---|---|---|
@@ -44,6 +44,6 @@ Each group's median error must be at most 5%, and no run may be more than 1% bel
 
 **Changing a figure:** change the engine adapter's buffers in [`poet-fit-calc`](../../crates/poet-fit-calc/README.md), rebuild `poet-fit`, change the `*_buffers` condition in the spec to match, and run the spec again. The earlier runs stay in the store, under the earlier condition.
 
-**Check the count after a run:** `ledgerbook spec run` ends with `recorded N runs: P passed, Q not passed`. A run that did not pass, such as one whose body file is missing, still records its prediction, and `summary` counts it, so rerun the cell before reading it.
+**Check the count after a run:** `poet-eval spec run` ends with `recorded N runs: P passed, Q not passed`. A run that did not pass, such as one whose body file is missing, still records its prediction, and `summary` counts it, so rerun the cell before reading it.
 
 **Adding a context to the MLX specs** needs a `prompts/N.json` first, made by the rule in the table above.

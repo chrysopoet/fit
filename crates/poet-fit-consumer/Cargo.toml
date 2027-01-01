@@ -17,5 +17,4 @@ poet-fit-mlx = { path = "../poet-fit-mlx" }
 poet-fit-fs = { path = "../poet-fit-fs" }
 poet-fit-profile = { path = "../poet-fit-profile" }
 poet-fit-calc = { path = "../poet-fit-calc" }
-serde_json.workspace = true
 tempfile = "3"

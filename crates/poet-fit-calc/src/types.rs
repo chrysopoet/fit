@@ -1,4 +1,4 @@
-//! The domain types: what a caller asks, what the ports give, and what proportion answers. Every
+//! The domain types: what a caller asks, what the ports give, and what `poet-fit-calc` answers. Every
 //! size is in bytes and every context in tokens.
 
 use std::path::PathBuf;

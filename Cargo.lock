@@ -1256,7 +1256,6 @@ dependencies = [
  "poet-fit-gguf",
  "poet-fit-mlx",
  "poet-fit-profile",
- "serde_json",
  "tempfile",
 ]
 

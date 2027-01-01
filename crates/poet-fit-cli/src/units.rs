@@ -19,39 +19,17 @@ pub fn tokens(text: &str, flag: &str) -> Result<u64, Failure> {
         })
 }
 
-const UNITS: [(&str, f64); 9] = [
-    ("KiB", 1024.0),
-    ("MiB", 1048576.0),
-    ("GiB", 1073741824.0),
-    ("TiB", 1099511627776.0),
-    ("KB", 1e3),
-    ("MB", 1e6),
-    ("GB", 1e9),
-    ("TB", 1e12),
-    ("B", 1.0),
-];
-
-pub fn sizes() -> Vec<&'static str> {
-    UNITS.iter().map(|(name, _)| *name).collect()
+pub fn sizes() -> &'static [&'static str] {
+    &poet_fit_calc::units::SIZE_UNITS
 }
 
 /// A size with a decimal or binary unit, rounded down to whole bytes.
 pub fn bytes(text: &str, flag: &str) -> Result<u64, Failure> {
-    let invalid = || {
+    poet_fit_calc::units::bytes(text).ok_or_else(|| {
         Failure::usage(format!(
             "{flag} {text:?} is not a size, such as 12GiB, 256MiB or 0B"
         ))
-    };
-    let (number, scale) = UNITS
-        .iter()
-        .find_map(|(unit, scale)| text.strip_suffix(unit).map(|n| (n, *scale)))
-        .ok_or_else(invalid)?;
-    let value: f64 = number.parse().map_err(|_| invalid())?;
-    let size = value * scale;
-    if !size.is_finite() || size < 0.0 || size >= u64::MAX as f64 {
-        return Err(invalid());
-    }
-    Ok(size as u64)
+    })
 }
 
 #[cfg(test)]

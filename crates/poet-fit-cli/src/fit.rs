@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use clap::Args;
-use poet_fit::{Formats, Recipebook};
+use poet_fit::Formats;
 use poet_fit_calc::facts::RecipebookFacts;
 use poet_fit_calc::llamacpp::LlamaCpp;
 use poet_fit_calc::machine::{self, BudgetSource};
@@ -12,8 +12,6 @@ use poet_fit_calc::{
     Budget, CacheType, Decision, EngineMemory, Estimate, FitRange, Proportion, Request, Verdict,
 };
 use poet_fit_fs::FsStore;
-use poet_fit_gguf::GgufFiles;
-use poet_fit_mlx::MlxFiles;
 use serde_json::{json, Value};
 
 use crate::error::Failure;
@@ -75,17 +73,77 @@ pub struct FitArgs {
     pub highest: Option<String>,
 }
 
-const ENGINES: [(&str, &str); 2] = [("llama.cpp", "llama.cpp"), ("mlx", "MLX")];
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum EngineKind {
+    LlamaCpp,
+    Mlx,
+}
+
+impl EngineKind {
+    const ALL: [Self; 2] = [Self::LlamaCpp, Self::Mlx];
+
+    fn cli_name(self) -> &'static str {
+        match self {
+            Self::LlamaCpp => "llama.cpp",
+            Self::Mlx => "mlx",
+        }
+    }
+
+    fn display_name(self) -> &'static str {
+        match self {
+            Self::LlamaCpp => "llama.cpp",
+            Self::Mlx => "MLX",
+        }
+    }
+
+    fn parse(name: &str) -> Result<Self, Failure> {
+        Self::ALL
+            .into_iter()
+            .find(|kind| kind.cli_name() == name)
+            .ok_or_else(|| {
+                let names = Self::ALL.map(Self::cli_name).join(", ");
+                Failure::usage(format!(
+                    "the engine {name:?} is not supported; the engines are: {names}"
+                ))
+            })
+    }
+
+    fn build(self, prefill_step: Option<u32>) -> Result<Box<dyn EngineMemory>, Failure> {
+        match (self, prefill_step) {
+            (Self::LlamaCpp, None) => Ok(Box::new(LlamaCpp)),
+            (Self::LlamaCpp, Some(_)) => Err(Failure::usage(
+                "--prefill-step applies to --engine mlx only",
+            )),
+            (Self::Mlx, None) => Ok(Box::new(Mlx::default())),
+            (Self::Mlx, Some(step)) => Mlx::new(step)
+                .map(|mlx| Box::new(mlx) as Box<dyn EngineMemory>)
+                .map_err(|e| Failure::from_fit(&e)),
+        }
+    }
+
+    fn narrower_caches(self, current: CacheType) -> &'static [CacheType] {
+        match (self, current) {
+            (Self::LlamaCpp, CacheType::F16) => &[CacheType::Q8_0, CacheType::Q4_0],
+            (Self::LlamaCpp, CacheType::Q8_0) => &[CacheType::Q4_0],
+            (Self::Mlx, CacheType::F16) => &[CacheType::MlxQ8G64, CacheType::MlxQ4G64],
+            (Self::Mlx, CacheType::MlxQ8G64) => &[CacheType::MlxQ4G64],
+            _ => &[],
+        }
+    }
+}
 
 pub fn engine_names() -> Vec<&'static str> {
-    ENGINES.iter().map(|(_, name)| *name).collect()
+    EngineKind::ALL
+        .into_iter()
+        .map(EngineKind::display_name)
+        .collect()
 }
 
 type Composed = Proportion<RecipebookFacts<Formats, FsStore>, Box<dyn EngineMemory>>;
 
 struct Setup {
     service: Composed,
-    engine: &'static str,
+    engine: EngineKind,
     request: Request,
     budget: Budget,
     source: BudgetSource,
@@ -93,7 +151,7 @@ struct Setup {
 
 impl Setup {
     fn alternative(&self, decision: &Decision) -> Option<(u32, u64)> {
-        if self.engine == "MLX" {
+        if self.engine == EngineKind::Mlx {
             Mlx::fitting_step(decision)
         } else {
             None
@@ -142,7 +200,7 @@ impl Setup {
                 return None;
             }
             let pct = (margin_u64 as f64) * 100.0 / (v.budget.bytes as f64);
-            for &cache in narrower_caches(self.engine, v.estimate.cache_type) {
+            for &cache in self.engine.narrower_caches(v.estimate.cache_type) {
                 let alt = Request {
                     cache_type: Some(cache),
                     context: v.estimate.context,
@@ -175,7 +233,7 @@ impl Setup {
                 lowest: e.context,
                 highest: Some(decision.highest),
             };
-            for &cache in narrower_caches(self.engine, e.cache_type) {
+            for &cache in self.engine.narrower_caches(e.cache_type) {
                 let alt = Request {
                     cache_type: Some(cache),
                     ..self.request.clone()
@@ -200,7 +258,7 @@ impl Setup {
                 ));
             }
         } else {
-            for &cache in narrower_caches(self.engine, e.cache_type) {
+            for &cache in self.engine.narrower_caches(e.cache_type) {
                 let alt = Request {
                     cache_type: Some(cache),
                     ..self.request.clone()
@@ -251,16 +309,17 @@ impl Setup {
         search: bool,
     ) -> Result<(), Failure> {
         let minimum = &decision.minimum;
+        let engine = self.engine.display_name();
         if json_out {
             let result = if search {
                 fit_json(
                     &self.request,
-                    self.engine,
+                    engine,
                     &self.budget,
                     decision.largest.as_ref(),
                 )
             } else {
-                check_json(&self.request, self.engine, minimum)
+                check_json(&self.request, engine, minimum)
             };
             if explain {
                 return out(&details(self, decision, result).to_string());
@@ -268,21 +327,17 @@ impl Setup {
             return out(&result.to_string());
         }
         if search {
-            out(&fit_text(
-                self.engine,
-                &self.budget,
-                decision.largest.as_ref(),
-            ))?;
+            out(&fit_text(engine, &self.budget, decision.largest.as_ref()))?;
             if decision.largest.is_none() {
                 out(&format!(
                     "minimum {} tokens, shortfall {} bytes",
                     minimum.estimate.context,
                     minimum.margin_bytes.unsigned_abs()
                 ))?;
-                out(&check_text(self.engine, minimum))?;
+                out(&check_text(engine, minimum))?;
             }
         } else {
-            out(&check_text(self.engine, minimum))?;
+            out(&check_text(engine, minimum))?;
         }
         if let Some(tip) = self.advice(decision, search) {
             out(&tip)?;
@@ -315,48 +370,12 @@ impl Setup {
     }
 }
 
-fn narrower_caches(engine: &str, current: CacheType) -> &'static [CacheType] {
-    match (engine, current) {
-        ("llama.cpp", CacheType::F16) => &[CacheType::Q8_0, CacheType::Q4_0],
-        ("llama.cpp", CacheType::Q8_0) => &[CacheType::Q4_0],
-        ("MLX", CacheType::F16) => &[CacheType::MlxQ8G64, CacheType::MlxQ4G64],
-        ("MLX", CacheType::MlxQ8G64) => &[CacheType::MlxQ4G64],
-        _ => &[],
-    }
-}
-
-fn engine_for(name: &str, prefill_step: Option<u32>) -> Result<Box<dyn EngineMemory>, Failure> {
-    match (name, prefill_step) {
-        ("llama.cpp", None) => Ok(Box::new(LlamaCpp)),
-        ("mlx", None) => Ok(Box::new(Mlx::default())),
-        ("mlx", Some(step)) => Mlx::new(step)
-            .map(|mlx| Box::new(mlx) as Box<dyn EngineMemory>)
-            .map_err(|e| Failure::from_fit(&e)),
-        (_, Some(_)) => Err(Failure::usage(
-            "--prefill-step applies to --engine mlx only".to_string(),
-        )),
-        (other, None) => Err(Failure::usage(format!(
-            "the engine {other:?} is not supported"
-        ))),
-    }
-}
-
 fn compose(
     store: Option<&Path>,
     args: &FitShared,
     context: Option<&str>,
 ) -> Result<Setup, Failure> {
-    let (_, engine_name) = ENGINES
-        .iter()
-        .find(|(name, _)| *name == args.engine)
-        .ok_or_else(|| {
-            let names: Vec<&str> = ENGINES.iter().map(|(name, _)| *name).collect();
-            Failure::usage(format!(
-                "the engine {:?} is not supported; the engines are: {}",
-                args.engine,
-                names.join(", ")
-            ))
-        })?;
+    let engine_kind = EngineKind::parse(&args.engine)?;
     let prefill_step = args
         .prefill_step
         .as_deref()
@@ -369,7 +388,7 @@ fn compose(
             })
         })
         .transpose()?;
-    let engine = engine_for(&args.engine, prefill_step)?;
+    let engine = engine_kind.build(prefill_step)?;
     let request = Request {
         cache_type: args
             .cache_type
@@ -394,18 +413,15 @@ fn compose(
         .map(|size| units::bytes(size, "--budget"))
         .transpose()?;
     let (budget, source) = machine::budget(bytes).map_err(|e| Failure::from_fit(&e))?;
-    let store_dir = poet_fit_fs::location(store, &|name| std::env::var(name).ok())
-        .and_then(|dir| FsStore::open(&dir))
-        .map_err(|e| {
-            Failure::from_fit(&poet_fit_calc::Error::ModelUnreadable {
-                model: args.model.display().to_string(),
-                detail: format!("poet-fit's store cannot be opened: {e}"),
-            })
-        })?;
-    let book = Recipebook::new(Formats::new().with(GgufFiles).with(MlxFiles), store_dir);
+    let book = crate::open_book(store, false).map_err(|e| {
+        Failure::from_fit(&poet_fit_calc::Error::ModelUnreadable {
+            model: args.model.display().to_string(),
+            detail: format!("poet-fit's store cannot be opened: {e}"),
+        })
+    })?;
     Ok(Setup {
         service: Proportion::new(RecipebookFacts::new(book), engine),
-        engine: engine_name,
+        engine: engine_kind,
         request,
         budget,
         source,
