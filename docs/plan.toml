@@ -74,4 +74,22 @@ design = "Grounded on ordinith/coreml/mla-compressed-kv-dispatch-and-quant-polic
 acceptance = "Both poet-fit-calc and lab-arch predict MLA absorbed/unabsorbed Q>=48 crossover, Split-KV>=16 S>=1024 scaling, and SLC-aware FP16 vs Q4_0 regime (excluding Q8_0 valley) with <=10% MAPE, 100% directional accuracy, and 0.000 us cross-crate drift across pinned Materith/Ordinith MLA cells, archived in poet-eval and published as a canonical v2 finding."
 evidence = ["ordinith/coreml/mla-compressed-kv-dispatch-and-quant-policy@74c1e2c (batch 20270101T173921-a3d3)", "materith/gpu/mla-metal4-compressed-kv-roofline@028391b (batch 20270101T160204-79a9)"]
 
+[[item]]
+id = "chrysopoet/fit/kv-cache-nvme-tiering-roofline"
+horizon = "later"
+title = "Model Apple Silicon Gen5 NVMe KV-cache tiering vs Q4_0 re-prefill crossover and durability cliffs in poet-fit-calc and lab-arch"
+category = "experiment"
+design = "Grounded on materith/kv-cache-nvme-tiering-vs-reprefill (tested rev ddc0a02 + 4dd8751, batches 20270101T175635-b7e0 [189/189] and 20270101T180339-2932 [9/9] on Apple M5 Pro 24 GiB UMA, internal Gen5 NVMe ~13.8 GB/s): extend KV-cache tiering and restore roofline models in poet-fit-calc and lab-arch to capture (1) the inverted Gen5 NVMe-vs-Q4_0 re-prefill crossover (S* < 64, R* = 0.020 including eviction + restore; 47.8x-125.8x FP16, 190.4x INT8, 315.1x Q4_0 on 8B; 218.3x FP16 on 32B S=4096), (2) split-backend QoS selection (F_GLOBAL_NOCACHE 13.84 GB/s solo / 98.93% decode QoS retention vs MTLIOCommandQueue 88.33%/84.75% + UBC pollution, while MTLIO+MTLSharedEvent ring=4 wins solo pipelined TTFT), (3) storage layout and durability cliffs (2.41x small-shard 256 KiB read penalty, 10.13x per-file F_FULLFSYNC eviction cliff rescued 6.57x by nocache_write, 3.76x-4.75x lossless LZ4/LZBITMAP eviction penalty), and (4) SLC-burst vs TLC-flush bimodal eviction uncertainty bounds."
+acceptance = "Both poet-fit-calc and lab-arch predict Gen5 NVMe restore vs Q4_0 re-prefill crossover (S* < 64, R* = 0.020), split-backend QoS vs solo TTFT tradeoffs, 2.41x small-shard and 10.13x F_FULLFSYNC cliffs, and SLC/TLC bimodal eviction bounds with <=10% MAPE, 100% directional accuracy, and 0.000 us cross-crate drift across pinned Materith cells, archived in poet-eval and published as a canonical v2 finding."
+evidence = ["materith/kv-cache-nvme-tiering-vs-reprefill@4dd8751 (batches 20270101T175635-b7e0 [189/189] and 20270101T180339-2932 [9/9], Apple M5 Pro Gen5 NVMe)"]
+
+[[item]]
+id = "chrysopoet/fit/moe-grouped-qmm-metal4-roofline"
+horizon = "later"
+title = "Model sparse MoE grouped-QMM SIMD vs Metal 4 NA crossover, MXFP4 tg_lut, and Zipfian skew in poet-fit-calc and lab-arch"
+category = "experiment"
+design = "Grounded on ordinith/coreml/moe-grouped-qmm-dispatch-policy (ordinith/coreml#52 @ 8a415c1, tested rev c7d53f5, batch 20270101T182036-e314) and materith/gpu/moe-metal4-grouped-qmm-roofline (493c712, batch 20270101T153638-a9e0 on Apple M5 Pro Metal 4, E=64..128, topK=8, K=2048, N=768..1536): extend sparse MoE dispatch and memory-roofline models in poet-fit-calc and lab-arch to capture (1) mean_tok < 4.0 zero-sort direct-indexed SIMD GEMV dominance (3.24x over Metal 4 NA at M=1 on 16L rotating 855 MiB LPDDR5X vs 1.15x 1L SLC mirage), (2) GPU-indirect Metal 4 NA crossover for mean_tok >= 4.0 (1.22x at M=32, 2.19x at M=64, 3.63x at M=128, 6.60x over host-readback CPU loop), (3) OCP MXFP4 32B tg_lut speedup (3.05x decode / 1.46x prefill vs FP16; refusing bit-ALU), and (4) Zipfian alpha=1.5 skew-safe BM=32 (1.73x over BM=64) and skewTileBm=16 (+1.08x) without crediting negative descending worklist swizzling (0.98x on 16-core UMA)."
+acceptance = "Both poet-fit-calc and lab-arch predict sparse MoE SIMD-vs-NA mean_tok=4.0 crossover, rotating LPDDR5X vs 1L SLC mirage, MXFP4 tg_lut vs FP16/bit-ALU ratios, and Zipfian skew BM=32/skewTileBm=16 scaling with <=10% MAPE, 100% directional accuracy, and 0.000 us cross-crate drift across pinned Ordinith/Materith cells, archived in poet-eval and published as a canonical v2 finding."
+evidence = ["ordinith/coreml/moe-grouped-qmm-dispatch-policy@8a415c1 (batch 20270101T182036-e314, Apple M5 Pro Metal 4)", "materith/gpu/moe-metal4-grouped-qmm-roofline@493c712 (batch 20270101T153638-a9e0, Apple M5 Pro Metal 4)"]
+
 # ---- inbox
