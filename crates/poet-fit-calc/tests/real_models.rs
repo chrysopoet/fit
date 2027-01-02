@@ -10,8 +10,8 @@
 
 use std::path::PathBuf;
 
-use poet_fit::Recipebook;
-use poet_fit_calc::facts::RecipebookFacts;
+use poet_fit::FactBook;
+use poet_fit_calc::facts::FitFacts;
 use poet_fit_calc::{CacheType, ModelFacts};
 use poet_fit_fs::FsStore;
 use poet_fit_gguf::GgufFiles;
@@ -46,7 +46,7 @@ const MODELS: [(&str, u64, f64, f64); 4] = [
 fn the_facts_of_real_models_match_llama_cpp() {
     let folder = PathBuf::from(std::env::var("POET_FIT_MODELS").expect("POET_FIT_MODELS is set"));
     let store = tempfile::tempdir().unwrap();
-    let source = RecipebookFacts::new(Recipebook::new(
+    let source = FitFacts::new(FactBook::new(
         GgufFiles,
         FsStore::open(store.path()).unwrap(),
     ));

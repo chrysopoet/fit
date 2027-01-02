@@ -4,8 +4,8 @@
 use std::path::PathBuf;
 
 use poet_fit::{
-    CacheType, Condition, Conditions, Error, Fact, FactName, Layer, LayerKind, ModelRef,
-    Recipebook, Record, Value,
+    CacheType, Condition, Conditions, Error, Fact, FactBook, FactName, Layer, LayerKind, ModelRef,
+    Record, Value,
 };
 use poet_fit_testkit::{dense_facts, id, speed, FakeFiles, MemoryStore};
 
@@ -42,7 +42,7 @@ fn refresh_bypasses_a_reused_stamp() {
     use poet_fit::LookupMode;
     let files = FakeFiles::new();
     let store = MemoryStore::new();
-    let b = Recipebook::new(&files, &store);
+    let b = FactBook::new(&files, &store);
     files.put("/m/a.gguf", &id('a'), dense_facts(2));
     b.lookup(&file(), &Conditions::none()).unwrap();
     files.put("/m/a.gguf", &id('b'), dense_facts(3));
@@ -85,7 +85,7 @@ fn a_change_during_the_header_read_publishes_neither_identity_nor_facts() {
     files.0.put("/m/a.gguf", &id('a'), dense_facts(2));
     let stamp = files.stamp(Path::new("/m/a.gguf")).unwrap();
     let store = MemoryStore::new();
-    let b = Recipebook::new(&files, &store);
+    let b = FactBook::new(&files, &store);
     assert_eq!(
         b.lookup(&file(), &Conditions::none()).unwrap_err().code(),
         "unreadable_file"
@@ -94,10 +94,10 @@ fn a_change_during_the_header_read_publishes_neither_identity_nor_facts() {
     assert!(store.read(&id('a')).unwrap().is_none());
 }
 
-fn book() -> Recipebook<FakeFiles, MemoryStore> {
+fn book() -> FactBook<FakeFiles, MemoryStore> {
     let files = FakeFiles::new();
     files.put("/m/a.gguf", &id('a'), dense_facts(36));
-    Recipebook::new(files, MemoryStore::new())
+    FactBook::new(files, MemoryStore::new())
 }
 
 fn file() -> ModelRef {
@@ -166,7 +166,7 @@ fn a_header_is_read_once_per_model_and_a_file_is_hashed_once_while_unchanged() {
     let files = FakeFiles::new();
     files.put("/m/a.gguf", &id('a'), dense_facts(2));
     let store = MemoryStore::new();
-    let b = Recipebook::new(&files, &store);
+    let b = FactBook::new(&files, &store);
     for _ in 0..3 {
         b.lookup(&file(), &Conditions::none()).unwrap();
     }
@@ -199,7 +199,7 @@ fn a_renamed_file_keeps_its_facts_by_identity() {
     let files = FakeFiles::new();
     files.put("/m/a.gguf", &id('a'), dense_facts(2));
     files.put("/other/renamed.gguf", &id('a'), dense_facts(2));
-    let b = Recipebook::new(&files, MemoryStore::new());
+    let b = FactBook::new(&files, MemoryStore::new());
     b.record(&id('a'), &speed(40.0, "m5", "f16", 1)).unwrap();
     let p = b
         .lookup(
@@ -285,7 +285,7 @@ fn a_recommended_value_overrides_the_file_and_a_measured_one_overrides_both() {
             recommended(FactName::EffectiveContext, Value::Integer(16_000)),
         ],
     );
-    let b = Recipebook::new(&files, &store);
+    let b = FactBook::new(&files, &store);
     let p = b.lookup(&file(), &Conditions::none()).unwrap();
     let fact = p.get(FactName::TrainedContext).unwrap();
     assert_eq!(
@@ -337,7 +337,7 @@ fn an_invalid_recommended_value_is_refused_not_used() {
         source: None,
     };
     store.set_recommended(&id('a'), vec![bad]);
-    let b = Recipebook::new(files, store);
+    let b = FactBook::new(files, store);
     assert_eq!(
         b.lookup(&file(), &Conditions::none()).unwrap_err().code(),
         "invalid_input"
@@ -363,7 +363,7 @@ fn an_architecture_the_adapter_does_not_understand_gives_no_cache_fact() {
     let mut f = dense_facts(2);
     f.structure.layers = None;
     files.put("/m/a.gguf", &id('a'), f);
-    let b = Recipebook::new(files, MemoryStore::new());
+    let b = FactBook::new(files, MemoryStore::new());
     let p = b.lookup(&file(), &Conditions::none()).unwrap();
     assert!(p.get(FactName::CacheBytesPerToken).is_none());
     assert!(p.get(FactName::PrefixReuse).is_none());
@@ -387,7 +387,7 @@ fn a_recurrent_layer_gives_the_state_and_hybrid_reuse() {
             state_values: 5,
         });
     files.put("/m/a.gguf", &id('a'), f);
-    let b = Recipebook::new(files, MemoryStore::new());
+    let b = FactBook::new(files, MemoryStore::new());
     let p = b.lookup(&file(), &Conditions::none()).unwrap();
     assert_eq!(integer(&p, FactName::RecurrentStateBytes), Some(32));
     assert_eq!(
@@ -402,7 +402,7 @@ fn a_failing_store_or_file_is_reported_by_code() {
     files.put("/m/a.gguf", &id('a'), dense_facts(2));
     let store = MemoryStore::new();
     store.fail(true);
-    let b = Recipebook::new(files, store);
+    let b = FactBook::new(files, store);
     assert_eq!(
         b.lookup(&file(), &Conditions::none()).unwrap_err().code(),
         "store_failed"
@@ -456,7 +456,7 @@ fn a_file_with_no_template_has_no_template_facts_and_a_format_that_does_not_say_
     f.structure.chat = None;
     f.structure.embedding = None;
     files.put("/m/a.gguf", &id('a'), f);
-    let b = Recipebook::new(&files, MemoryStore::new());
+    let b = FactBook::new(&files, MemoryStore::new());
     let p = b.lookup(&file(), &Conditions::none()).unwrap();
     for name in [
         FactName::ThinkingSwitch,
@@ -473,7 +473,7 @@ fn a_file_with_no_template_has_no_template_facts_and_a_format_that_does_not_say_
 fn facts_another_reader_kept_are_read_again_though_the_file_did_not_change() {
     let files = FakeFiles::new();
     files.put("/m/a.gguf", &id('a'), dense_facts(2));
-    let b = Recipebook::new(&files, MemoryStore::new());
+    let b = FactBook::new(&files, MemoryStore::new());
     b.lookup(&file(), &Conditions::none()).unwrap();
 
     // A newer reader learns more from the same file: same identity, same stamp.
@@ -501,7 +501,7 @@ fn facts_another_reader_kept_are_read_again_though_the_file_did_not_change() {
 fn a_file_whose_stamp_changed_has_its_facts_read_again_under_the_same_identity() {
     let files = FakeFiles::new();
     files.put("/m/a.gguf", &id('a'), dense_facts(2));
-    let b = Recipebook::new(&files, MemoryStore::new());
+    let b = FactBook::new(&files, MemoryStore::new());
     let before = b.lookup(&file(), &Conditions::none()).unwrap();
     assert_eq!(flag(&before, FactName::ThinkingSwitch), Some(true));
 

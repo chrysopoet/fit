@@ -1,13 +1,13 @@
 # One offline service at a time, 4 GiB, five minutes for 18 local requests.
 spec = 1
-measurement = "proportion-mlx-smollm"
+measurement = "poet-fit-mlx-smollm"
 group = "{context}-{step}"
 repeat = 3
 warmup = 0
 order = "interleaved"
 timeout = "45s"
 [conditions]
-item = "chrysopoet/proportion/buffer-rule-by-model"
+item = "chrysopoet/fit/buffer-rule-by-model"
 engine = "mlx-lm 0.32.2 mlx 0.32.5"
 model = "HuggingFaceTB/SmolLM2-135M 93efa2f097d58c2a74874c7e644dbc9b0cee75a2"
 cache = "default 16-bit"
@@ -25,9 +25,9 @@ lifetime = "run"
 [http]
 url = "http://127.0.0.1:18082/v1/completions"
 method = "POST"
-body_file = "../../proportion/prompts/{context}.json"
+body_file = "measurements/fit/buffer/prompts/{context}.json"
 [[prediction]]
-name = "proportion_estimate"
+name = "fit_estimate"
 of = "service_peak_footprint"
 command = ["sh", "-ec", "exec target/debug/poet-fit check \"$MODEL\" --engine mlx --context {context} --prefill-step {step} --budget 4GiB --json"]
 value = "/estimate/total_bytes"

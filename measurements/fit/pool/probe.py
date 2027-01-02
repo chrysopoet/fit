@@ -1,4 +1,4 @@
-"""One isolated MLX cache growth event, invoked by Ledgerbook."""
+"""One isolated MLX cache growth event, invoked by poet-eval."""
 from importlib.metadata import version
 import json
 import subprocess

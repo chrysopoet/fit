@@ -1,5 +1,5 @@
 spec = 1
-measurement = "recipebook-window-mlx"
+measurement = "poet-fit-window-mlx"
 group = "{shape}-{tokens}"
 command = ["python3", "measurements/window/check_mlx.py", "{shape}", "{tokens}"]
 repeat = 1
@@ -14,7 +14,7 @@ observe = [
 shape = ["third", "fourth", "shared"]
 tokens = [128, 512]
 [conditions]
-item = "chrysopoet/recipebook/sliding-window-and-other-hybrid-caches"
+item = "chrysopoet/fit/sliding-window-and-other-hybrid-caches"
 runtime = "mlx-lm 0.32.2 mlx 0.32.5"
 [conditions_from]
 revision = ["git","rev-parse","HEAD"]

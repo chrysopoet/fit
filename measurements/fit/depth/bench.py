@@ -1,4 +1,4 @@
-"""One retained-prefix trial per Ledgerbook cell. No server or network."""
+"""One retained-prefix trial per poet-eval cell. No server or network."""
 import json
 import os
 from pathlib import Path

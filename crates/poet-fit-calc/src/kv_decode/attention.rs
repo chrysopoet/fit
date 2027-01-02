@@ -665,13 +665,12 @@ fn fast_hypot(a: f64, b: f64) -> f64 {
 
 #[inline(always)]
 fn validate_shape_fast(shape: &AttentionShape) -> Result<(), KvDecodeError> {
-    if (shape.layers
-        | shape.q_heads
-        | shape.kv_heads
-        | shape.head_dim
-        | shape.query_len
-        | shape.seq_len)
-        == 0
+    if shape.layers == 0
+        || shape.q_heads == 0
+        || shape.kv_heads == 0
+        || shape.head_dim == 0
+        || shape.query_len == 0
+        || shape.seq_len == 0
     {
         return shape.validate();
     }

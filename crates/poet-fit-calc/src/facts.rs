@@ -5,23 +5,23 @@ use std::path::Path;
 
 use crate::{CacheType, Error, Facts, ModelFacts, Result};
 use poet_fit::{
-    Condition, Conditions, Error as BookError, FactName, ModelFile, ModelRef, ProfileStore,
-    Recipebook, Value,
+    Condition, Conditions, Error as BookError, FactBook, FactName, ModelFile, ModelRef,
+    ProfileStore, Value,
 };
 
-/// A source of facts that asks a [`Recipebook`].
-pub struct RecipebookFacts<F, S> {
-    book: Recipebook<F, S>,
+/// A source of facts that asks a [`FactBook`].
+pub struct FitFacts<F, S> {
+    book: FactBook<F, S>,
 }
 
-impl<F: ModelFile, S: ProfileStore> RecipebookFacts<F, S> {
+impl<F: ModelFile, S: ProfileStore> FitFacts<F, S> {
     /// Asks `book` for the facts of each model.
-    pub fn new(book: Recipebook<F, S>) -> Self {
-        RecipebookFacts { book }
+    pub fn new(book: FactBook<F, S>) -> Self {
+        FitFacts { book }
     }
 }
 
-impl<F: ModelFile, S: ProfileStore> ModelFacts for RecipebookFacts<F, S> {
+impl<F: ModelFile, S: ProfileStore> ModelFacts for FitFacts<F, S> {
     fn read(&self, model: &Path, cache_type: CacheType) -> Result<Facts> {
         self.identified(model, cache_type).map(|(_, facts)| facts)
     }

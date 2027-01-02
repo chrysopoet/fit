@@ -1,5 +1,5 @@
 spec = 1
-measurement = "recipebook-mlx-affine"
+measurement = "poet-fit-mlx-affine-payloads"
 group = "{bits}-{width}-{tokens}"
 command = ["python3", "measurements/affine/check.py", "{bits}", "{width}", "{tokens}"]
 repeat = 1
@@ -16,7 +16,7 @@ bits = [4, 8]
 width = [64, 128]
 tokens = [255, 257]
 [conditions]
-item = "chrysopoet/recipebook/quantized-mlx-caches"
+item = "chrysopoet/fit/quantized-mlx-caches"
 runtime = "mlx-lm 0.32.2 mlx 0.32.5"
 [conditions_from]
 revision = ["git","rev-parse","HEAD"]

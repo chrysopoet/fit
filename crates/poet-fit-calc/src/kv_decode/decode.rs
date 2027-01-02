@@ -1,4 +1,7 @@
-use super::{KvDecodeError, KvPrecision};
+use super::{
+    estimate_kv_attention, AttentionHardware, AttentionKernel, AttentionRegime, AttentionShape,
+    KvDecodeError, KvLayout, KvPrecision,
+};
 
 /// Attention geometry for single-token decode across `seq_len` cached KV positions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,21 +38,7 @@ impl DecodeShape {
 
     /// Validates that every dimension is positive and `q_heads` divides cleanly by `kv_heads`.
     pub fn validate(&self) -> Result<(), KvDecodeError> {
-        for (name, value) in [
-            ("layers", self.layers),
-            ("q_heads", self.q_heads),
-            ("kv_heads", self.kv_heads),
-            ("head_dim", self.head_dim),
-            ("seq_len", self.seq_len),
-        ] {
-            if value == 0 {
-                return Err(KvDecodeError::Zero(name));
-            }
-        }
-        if !self.q_heads.is_multiple_of(self.kv_heads) {
-            return Err(KvDecodeError::Grouping);
-        }
-        Ok(())
+        AttentionShape::from_decode(*self).validate()
     }
 
     /// Grouped-query attention ratio (`q_heads / kv_heads`).
@@ -186,64 +175,36 @@ pub fn estimate_kv_decode(
     precision: KvPrecision,
     hw: DecodeHardware,
 ) -> Result<KvDecodeEstimate, KvDecodeError> {
-    shape.validate()?;
-    hw.validate()?;
-
-    let vec_bytes = precision
-        .bytes_per_vector(shape.head_dim)
-        .ok_or(KvDecodeError::Overflow("kv_vector_bytes"))?;
-    let kv_bytes_per_layer = super::checked_product(
-        "kv_bytes_per_layer",
-        &[2, shape.kv_heads, shape.seq_len, vec_bytes],
+    let attn = estimate_kv_attention(
+        AttentionShape::from_decode(shape),
+        precision,
+        KvLayout::Contiguous,
+        AttentionKernel::ScalarSplitK,
+        AttentionHardware {
+            decode: hw,
+            ..AttentionHardware::apple_m5_pro_calibrated()
+        },
     )?;
-    let total_kv_bytes = kv_bytes_per_layer
-        .checked_mul(shape.layers)
-        .ok_or(KvDecodeError::Overflow("total_kv_bytes"))?;
-    let attention_flops_per_layer = super::checked_product(
-        "attention_flops_per_layer",
-        &[4, shape.q_heads, shape.seq_len, shape.head_dim],
-    )?;
-
-    let in_slc_band = hw.slc_bytes > 0
-        && kv_bytes_per_layer >= hw.slc_bytes
-        && kv_bytes_per_layer <= hw.slc_bytes.saturating_mul(2);
-    let band_bw_gbps = if in_slc_band {
-        hw.dram_bandwidth_gbps * hw.slc_boundary_factor
-    } else {
-        hw.dram_bandwidth_gbps
+    let regime = match attn.regime {
+        AttentionRegime::ScalarSoftmaxRidge => DecodeRegime::ScalarSoftmaxRidge,
+        AttentionRegime::ScalarSlcBoundary => DecodeRegime::SlcBoundary,
+        AttentionRegime::ScalarMemoryBandwidth => DecodeRegime::MemoryBandwidth,
+        _ => unreachable!("ScalarSplitK only produces scalar regimes"),
     };
-    let ridge_gflops = match precision {
-        KvPrecision::Fp16 => hw.fp16_softmax_ridge_gflops,
-        KvPrecision::Int8PerHeadToken => hw.int8_softmax_ridge_gflops,
-    };
-
-    let memory_time_per_layer_us = (kv_bytes_per_layer as f64) / (band_bw_gbps * 1e3);
-    let compute_time_per_layer_us = (attention_flops_per_layer as f64) / (ridge_gflops * 1e3);
-    let (body_us, regime) = if compute_time_per_layer_us > memory_time_per_layer_us {
-        (compute_time_per_layer_us, DecodeRegime::ScalarSoftmaxRidge)
-    } else if in_slc_band {
-        (memory_time_per_layer_us, DecodeRegime::SlcBoundary)
-    } else {
-        (memory_time_per_layer_us, DecodeRegime::MemoryBandwidth)
-    };
-    let estimated_per_layer_us = body_us + hw.launch_overhead_us;
-    let estimated_total_us = estimated_per_layer_us * (shape.layers as f64);
-    let arithmetic_intensity = (attention_flops_per_layer as f64) / (kv_bytes_per_layer as f64);
-    let effective_bandwidth_gbps = (kv_bytes_per_layer as f64) / (estimated_per_layer_us * 1e3);
-    let effective_gflops = (attention_flops_per_layer as f64) / (estimated_per_layer_us * 1e3);
-
+    let arithmetic_intensity =
+        (attn.attention_flops_per_layer as f64) / (attn.kv_bytes_per_layer as f64);
     Ok(KvDecodeEstimate {
         precision,
-        kv_bytes_per_layer,
-        total_kv_bytes,
-        attention_flops_per_layer,
+        kv_bytes_per_layer: attn.kv_bytes_per_layer,
+        total_kv_bytes: attn.total_kv_bytes,
+        attention_flops_per_layer: attn.attention_flops_per_layer,
         arithmetic_intensity,
-        memory_time_per_layer_us,
-        compute_time_per_layer_us,
-        estimated_per_layer_us,
-        estimated_total_us,
-        effective_bandwidth_gbps,
-        effective_gflops,
+        memory_time_per_layer_us: attn.memory_time_per_layer_us,
+        compute_time_per_layer_us: attn.compute_time_per_layer_us,
+        estimated_per_layer_us: attn.estimated_per_layer_us,
+        estimated_total_us: attn.estimated_total_us,
+        effective_bandwidth_gbps: attn.effective_bandwidth_gbps,
+        effective_gflops: attn.effective_tflops * 1e3,
         regime,
     })
 }

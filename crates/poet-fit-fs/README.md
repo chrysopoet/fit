@@ -27,7 +27,7 @@ Every file has `"version": 1`. An unknown version is refused with `unsupported_s
 
 ## Recommended facts
 
-The `recommended` list of a model's file holds facts like a record's, with `fact`, `value` and optional `conditions`, `measured_at_ms` and `source`. Its layer is always recommended. `Recipebook::import` writes it, through `replace_recommended`, which swaps the facts of one source in one write under the lock; a person can still edit the file, and a fact with no source is never replaced by an import.
+The `recommended` list of a model's file holds facts like a record's, with `fact`, `value` and optional `conditions`, `measured_at_ms` and `source`. Its layer is always recommended. `FactBook::import` writes it, through `replace_recommended`, which swaps the facts of one source in one write under the lock; a person can still edit the file, and a fact with no source is never replaced by an import.
 
 ## Decided by
 

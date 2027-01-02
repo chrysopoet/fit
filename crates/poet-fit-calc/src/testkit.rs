@@ -7,8 +7,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use crate::{
-    Budget, CacheType, EngineMemory, Error, Facts, FitRange, Machine, MachineMemory, ModelFacts,
-    Proportion, Request, Result, MAX_BYTES, MAX_CONTEXT, MAX_SEQUENCES,
+    Budget, CacheType, EngineMemory, Error, Estimator, Facts, FitRange, Machine, MachineMemory,
+    ModelFacts, Request, Result, MAX_BYTES, MAX_CONTEXT, MAX_SEQUENCES,
 };
 
 /// Facts of a dense model: `weights` bytes, `per_token` cache bytes per token, no recurrent state,
@@ -222,7 +222,7 @@ fn search_agrees_with_enumeration(engine: &impl EngineMemory) {
     for per_token in [0, 7] {
         let models = FakeModels::new();
         models.put_all("fixture", dense(1024, per_token, 19));
-        let service = Proportion::new(models, engine);
+        let service = Estimator::new(models, engine);
         for (lowest, highest, step) in [(1, None, 3), (2, Some(17), 4), (6, Some(6), 3)] {
             let range = FitRange {
                 lowest,

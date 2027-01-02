@@ -15,7 +15,7 @@ case "$1" in
     ;;
   hybrid)
     export DEPTH_HYBRID="$CR8ST_ASSET"
-    exec ledgerbook spec run "measurements/fit/depth/$2.toml"
+    exec poet-eval spec run "measurements/fit/depth/$2.toml"
     ;;
   *) exit 2 ;;
 esac

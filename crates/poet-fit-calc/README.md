@@ -2,10 +2,10 @@
 
 Predicts the memory a local model needs for a context, cache layout and inference engine before loading it, and finds the largest context that fits a budget.
 
-Consolidated from `proportion` into `poet-fit` under [model-facts](../../docs/adr/model-facts.md):
+Part of `poet-fit` under [model-facts](../../docs/adr/model-facts.md):
 
 - **Core (crate root, `device`, `residency`, `units`):** pure memory-estimate algebra, verdicts, binary search for the largest fitting context, multi-device capacity bounds, and phase-overlap residency envelopes.
-- **Model facts bridge (`facts`):** `RecipebookFacts` adapts a `poet_fit::Recipebook` to the `ModelFacts` port.
+- **Model facts bridge (`facts`):** `FitFacts` adapts a `poet_fit::FactBook` to the `ModelFacts` port.
 - **Engine adapters (`llamacpp`, `mlx`):** engine buffer models and supported cache layouts for `llama.cpp` and MLX (including checked MLX prefill-step buffers).
 - **Machine memory adapter (`machine`):** `ThisMachine`, `BudgetSource`, and `budget()` reading total physical RAM on macOS, Linux, and Windows, plus the Metal GPU working-set limit on macOS.
 - **Test support (`testkit`, behind `feature = "testkit"`):** fake adapters and port contract suites.

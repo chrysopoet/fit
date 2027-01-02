@@ -1,6 +1,6 @@
 //! The profile document: what is accepted, what is refused, and that nothing panics.
 
-use poet_fit::{Condition, FactName, Recipebook, Value};
+use poet_fit::{Condition, FactBook, FactName, Value};
 use poet_fit_profile::{parse, MAX_DEPTH, MAX_DOCUMENT_BYTES};
 use serde_json::{json, Value as Json};
 
@@ -157,7 +157,7 @@ fn a_profile_that_parses_is_still_checked_by_the_import() {
     let p = parsed(&doc).unwrap();
     let files = poet_fit_testkit::FakeFiles::new();
     let store = poet_fit_testkit::MemoryStore::new();
-    let book = Recipebook::new(&files, &store);
+    let book = FactBook::new(&files, &store);
     assert_eq!(book.import(&p).unwrap_err().code(), "missing_condition");
 }
 

@@ -64,8 +64,8 @@ pub trait EngineMemory {
         })
     }
 
-    /// The settings the engine's figures are for, as name and value, such as MLX's prefill step
-    /// (ADR b7zc). Empty for an engine whose figures have none.
+    /// The settings the engine's figures are for, as name and value, such as MLX's prefill step.
+    /// Empty for an engine whose figures have none.
     fn assumptions(&self) -> Vec<(String, String)> {
         Vec::new()
     }
