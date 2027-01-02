@@ -155,7 +155,7 @@ check = "test crates/poet-fit-cli/tests/cli.rs::an_imported_profile_is_shown_wit
 [[claim]]
 id = "c31"
 text = "Two-regime KV-cache decode roofline captures the SLC boundary dip, GQA 4:1 bandwidth equivalence on FP16, the GQA 8:1 scalar online-softmax ridge, and INT8 CapacityWinOnly regression at GQA 8:1."
-check = "test crates/poet-fit-calc/src/kv_decode.rs::two_regime_kv_decode_captures_slc_dip_and_gqa8_int8_capacity_only_verdict"
+check = "test crates/poet-fit-calc/src/kv_decode/tests.rs::two_regime_kv_decode_captures_slc_dip_and_gqa8_int8_capacity_only_verdict"
 
 [[claim]]
 id = "c32"
@@ -165,7 +165,7 @@ check = "test crates/poet-fit-calc/src/cpu_microarch.rs::distinguishes_branch_he
 [[claim]]
 id = "c33"
 text = "Extended KV-cache roofline captures M=1 Split-K paged fragmentation, zero-tgKV Metal 4 MPP M=1..64 crossover, the B<64 tgKV staging cliff vs B==64 zero-copy device slices, and fused BM=32 prefill over O(M*S), BM=64, and linear layout."
-check = "test crates/poet-fit-calc/src/kv_decode.rs::paged_kv_and_metal4_mpp_prefill_roofline_captures_cliff_crossover_and_prefill"
+check = "test crates/poet-fit-calc/src/kv_decode/tests.rs::paged_kv_and_metal4_mpp_prefill_roofline_captures_cliff_crossover_and_prefill"
 +++
 # Model Facts, Layered Provenance, and File Store
 
