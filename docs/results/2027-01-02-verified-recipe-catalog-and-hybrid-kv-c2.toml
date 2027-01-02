@@ -1,0 +1,6 @@
+id = "2027-01-02-verified-recipe-catalog-and-hybrid-kv-c2"
+date = "2027-01-02"
+rev = "f97558f1b6a4864780f25c8fc1ecc3deb858ce26"
+claim = "chrysopoet/fit/verified-recipe-catalog-and-hybrid-kv/c2"
+check = "command cargo test --quiet --manifest-path Cargo.toml -p poet-fit-calc hybrid_kv"
+status = "pass"
