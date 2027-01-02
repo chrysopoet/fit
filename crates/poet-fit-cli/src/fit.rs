@@ -4,12 +4,12 @@ use std::path::{Path, PathBuf};
 
 use clap::Args;
 use poet_fit::Formats;
-use poet_fit_calc::facts::RecipebookFacts;
+use poet_fit_calc::facts::FitFacts;
 use poet_fit_calc::llamacpp::LlamaCpp;
 use poet_fit_calc::machine::{self, BudgetSource};
 use poet_fit_calc::mlx::Mlx;
 use poet_fit_calc::{
-    Budget, CacheType, Decision, EngineMemory, Estimate, FitRange, Proportion, Request, Verdict,
+    Budget, CacheType, Decision, EngineMemory, Estimate, Estimator, FitRange, Request, Verdict,
 };
 use poet_fit_fs::FsStore;
 use serde_json::{json, Value};
@@ -139,7 +139,7 @@ pub fn engine_names() -> Vec<&'static str> {
         .collect()
 }
 
-type Composed = Proportion<RecipebookFacts<Formats, FsStore>, Box<dyn EngineMemory>>;
+type Composed = Estimator<FitFacts<Formats, FsStore>, Box<dyn EngineMemory>>;
 
 struct Setup {
     service: Composed,
@@ -420,7 +420,7 @@ fn compose(
         })
     })?;
     Ok(Setup {
-        service: Proportion::new(RecipebookFacts::new(book), engine),
+        service: Estimator::new(FitFacts::new(book), engine),
         engine: engine_kind,
         request,
         budget,

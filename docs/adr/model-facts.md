@@ -19,8 +19,8 @@ check = "test crates/poet-fit-mlx/tests/mlx.rs::mlx_folders_pass_the_model_file_
 
 [[claim]]
 id = "c4"
-text = "Facts kept before readers were recorded are read back with no reader, so every reader reads them again."
-check = "test crates/poet-fit-fs/tests/store.rs::file_facts_kept_before_readers_were_recorded_have_no_reader"
+text = "Stored file facts require a text reader field and refuse missing or non-text values."
+check = "test crates/poet-fit-fs/tests/store.rs::stored_file_facts_require_a_text_reader"
 
 [[claim]]
 id = "c5"
@@ -176,7 +176,7 @@ check = "test crates/poet-fit-calc/src/kv_decode/tests.rs::paged_kv_and_metal4_m
 ### Content Identity and Three-Layer Precedence
 
 - **Identity by content digest:** Models are keyed by SHA-256 (file digest for GGUF, sorted manifest digest for MLX folders), so renamed files keep their facts and modified files get new identities. File digests are cached alongside `(path, size, mtime)` and reused while unchanged.
-- **Reader-versioned derived facts:** Each `ModelFile` adapter stamps its reader identifier and version (e.g. `gguf/2`, `mlx/4`). Lookup re-reads cheap headers whenever the file stamp changes or stored file facts came from a different (or missing) reader version, without recomputing the costly SHA-256.
+- **Reader-versioned derived facts:** Each `ModelFile` adapter stamps its reader identifier and version (e.g. `gguf/2`, `mlx/4`). Lookup re-reads cheap headers whenever the file stamp changes or stored file facts came from a different reader version, without recomputing the costly SHA-256.
 - **Precedence (`measured > recommended > file`):**
   1. **File:** Derived strictly from bounded untrusted headers (`file_size_bytes`, `architecture`, `mixture_of_experts`, `trained_context`, `license`, `cache_bytes_per_token` for linear caches, recurrent state size, `prefix_reuse`, chat-template flags, embedding flag, vocabulary and hidden sizes). Unverifiable facts are absent, never guessed. For unshared sliding-window layouts such as Gemma 4, sliding and full KV slot allocations are sized separately without claiming constant bytes per token or dense prefix reuse.
   2. **Recommended (`import`):** Versioned JSON profile documents (at most 1 MiB, depth <= 4, <= 256 facts) validated all-or-nothing against strict bounds. Each `source` replaces only its own earlier recommendations for a model (an empty list withdraws them), while coexisting with other sources; newest `issued_at_ms` wins, with later import breaking ties. Never mutates file or measured layers.
@@ -185,7 +185,7 @@ check = "test crates/poet-fit-calc/src/kv_decode/tests.rs::paged_kv_and_metal4_m
 ### Store, Interface, and Crate Layout
 
 - **Plain versioned JSON store (`poet-fit-fs`):** Stored per-machine (flag -> env -> `~/.chrysopoet/poet-fit/`), owner-readable where supported, one versioned JSON file per SHA-256 updated via exclusive lock + atomic rename. Unknown schema versions and damaged files fail explicitly.
-- **Ports and crates:** `poet-fit` (zero-dependency core: `ModelFile`, `Formats`, `ProfileStore`, `lookup`, `record`, `import`, `list`), `poet-fit-gguf`, `poet-fit-mlx`, `poet-fit-profile`, `poet-fit-fs`, `poet-fit-cli`, `poet-fit-testkit`, `poet-fit-consumer`, and `poet-fit-calc`.
+- **Ports and crates:** `poet-fit` (zero-dependency core: `FactBook`, `ModelFile`, `Formats`, `ProfileStore`, `lookup`, `record`, `import`, `list`), `poet-fit-gguf`, `poet-fit-mlx`, `poet-fit-profile`, `poet-fit-fs`, `poet-fit-cli`, `poet-fit-testkit`, `poet-fit-consumer`, and `poet-fit-calc` (`Estimator`, `FitFacts`, engine/machine adapters, and KV/CPU roofline models).
 
 ## Rationale & Trade-offs
 

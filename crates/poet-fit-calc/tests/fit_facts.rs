@@ -3,14 +3,14 @@
 
 use std::path::Path;
 
-use poet_fit::{FileFacts, LayerKind, Recipebook};
-use poet_fit_calc::facts::RecipebookFacts;
+use poet_fit::{FactBook, FileFacts, LayerKind};
+use poet_fit_calc::facts::FitFacts;
 use poet_fit_calc::testkit::{model_facts_contract, ModelFactsCase};
 use poet_fit_calc::{CacheType, Facts, ModelFacts};
 use poet_fit_testkit::{dense_facts, id, FakeFiles, MemoryStore};
 
-fn source(files: FakeFiles) -> RecipebookFacts<FakeFiles, MemoryStore> {
-    RecipebookFacts::new(Recipebook::new(files, MemoryStore::new()))
+fn source(files: FakeFiles) -> FitFacts<FakeFiles, MemoryStore> {
+    FitFacts::new(FactBook::new(files, MemoryStore::new()))
 }
 
 /// Two layers of 8 key-value heads of 128 values each, for keys and for values.
@@ -44,7 +44,7 @@ fn it_keeps_the_contract_for_each_cache_type() {
 }
 
 #[test]
-fn a_model_whose_cache_recipebook_cannot_derive_lacks_the_fact() {
+fn a_model_whose_cache_fact_book_cannot_derive_lacks_the_fact() {
     let mut facts: FileFacts = dense_facts(2);
     facts.structure.layers = Some(vec![
         LayerKind::Attention {
@@ -64,7 +64,7 @@ fn a_model_whose_cache_recipebook_cannot_derive_lacks_the_fact() {
 }
 
 #[test]
-fn a_file_recipebook_refuses_is_unreadable_with_its_code_as_detail() {
+fn a_file_fact_book_refuses_is_unreadable_with_its_code_as_detail() {
     let files = FakeFiles::new();
     files.put("m.gguf", &id('c'), dense_facts(2));
     files.refuse(true);

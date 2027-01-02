@@ -3,11 +3,11 @@
 
 use std::fs;
 
-use poet_fit::{Formats, Recipebook};
-use poet_fit_calc::facts::RecipebookFacts;
+use poet_fit::{FactBook, Formats};
+use poet_fit_calc::facts::FitFacts;
 use poet_fit_calc::llamacpp::{LlamaCpp, BUFFERS_BYTES};
 use poet_fit_calc::machine::ThisMachine;
-use poet_fit_calc::{Budget, FitRange, Proportion, Request};
+use poet_fit_calc::{Budget, Estimator, FitRange, Request};
 use poet_fit_fs::FsStore;
 use poet_fit_mlx::MlxFiles;
 
@@ -22,11 +22,11 @@ fn a_product_checks_a_model_and_fits_a_context_with_the_libraries_alone() {
     fs::write(model.join("config.json"), config).unwrap();
     fs::write(model.join("model.safetensors"), vec![0u8; 1 << 20]).unwrap();
 
-    let book = Recipebook::new(
+    let book = FactBook::new(
         Formats::new().with(MlxFiles),
         FsStore::open(&dir.path().join("store")).unwrap(),
     );
-    let predictor = Proportion::new(RecipebookFacts::new(book), LlamaCpp);
+    let predictor = Estimator::new(FitFacts::new(book), LlamaCpp);
 
     // 2 layers × 8 heads × 2 × 128 values × 2 bytes = 8 KiB per token at f16.
     let estimate = predictor.estimate(&Request::new(&model, 4096)).unwrap();

@@ -8,10 +8,10 @@ cell and 15 minutes total. One process at a time, four CPU threads,
 flash attention, 512-token microbatch, no warmup. Stop on memory pressure.
 The control must detect a mismatch even when combined bytes agree.
 
-Use the shared `poet-eval` (formerly Ledgerbook) database and run from the product checkout.
+Use the shared `poet-eval` database and run from the product checkout.
 
 ```sh
-export LEDGERBOOK_DB="$HOME/.chrysopoet/workspaces/chrysopoet/ledgerbook/ledgerbook.db"
+export POET_EVAL_DB="$HOME/.chrysopoet/workspaces/chrysopoet/poet-eval/poet-eval.db"
 cr8st --workspace chrysopoet scratch run gemwindow -- sh measurements/window/run.sh smoke
 cr8st --workspace chrysopoet scratch run gemwindow -- sh measurements/window/run.sh spec
 ```

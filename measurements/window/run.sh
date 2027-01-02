@@ -11,7 +11,7 @@ case "$1" in
     exec cr8st --workspace cr8ops asset run gemma-4-12b-it-qat-q4_0 -- sh "$0" model "$2"
     ;;
   model)
-    exec ledgerbook spec run "measurements/window/$2.toml"
+    exec poet-eval spec run "measurements/window/$2.toml"
     ;;
   *) exit 2 ;;
 esac

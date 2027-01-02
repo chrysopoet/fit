@@ -1,8 +1,7 @@
 # Checking the archived memory predictions
 
 From the product root run `sh measurements/fit/accuracy/check.sh` with `jq` and
-`poet-eval` (formerly `ledgerbook`) on `PATH`. The original `proportion` workspace supplies the
-historical archive (`LEDGERBOOK_DB` points to a copy). No inference service runs.
+`poet-eval` on `PATH` (`POET_EVAL_DB` points to the archive database). No inference service runs.
 
 Each output object names a group and its peak metric, gives each run ID
 and both figures in MiB, and includes `poet-eval`'s median absolute error
@@ -10,16 +9,15 @@ and maximum signed error. Both percentages divide by the prediction.
 A positive signed error means the engine used more than predicted.
 Use the exit status to judge the whole grid. A failure can follow some output.
 
-The live specs in `measurements/proportion`
-start a new engine per run and discard one warmup. Keep those live runs
+Live specs start a new engine per run and discard one warmup. Keep live runs
 in a separate workspace from the historical archive. Each selected group
 must have three successful paired readings.
 
-| Spec | Conditions | Groups | Largest median error | Largest signed error |
+| Measurement | Conditions | Groups | Largest median error | Largest signed error |
 | --- | --- | ---: | ---: | ---: |
-| `llamacpp-memory.toml` | 200 MiB buffers, resident peak | 24 | 2.743% | −0.103% |
-| `mlx-step-check-*.toml` | adr-0008, footprint | 28 | 32.079% | −0.143% |
-| `mlx-memory.toml` and `mlx-memory-long.toml` | default step 2,048, cache plus 2,100 MiB, footprint | 5 | 23.942% | −0.132% |
+| `poet-fit-llamacpp-memory` | 200 MiB buffers, resident peak | 24 | 2.743% | −0.103% |
+| `poet-fit-mlx-step-check` | prefill-step table, footprint | 28 | 32.079% | −0.143% |
+| `poet-fit-mlx-memory` | default step 2,048, cache plus 2,100 MiB, footprint | 5 | 23.942% | −0.132% |
 
 The llama.cpp grid spans four models, three contexts and two cache types.
 Every median must be at most 5%. Both engines require every signed error

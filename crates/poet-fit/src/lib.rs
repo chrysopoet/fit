@@ -1,5 +1,5 @@
 //! Facts about each model: derived from its file, recommended, and measured. This crate is the
-//! core: the types, the rules that turn a model's structure into facts, [`Recipebook`], which
+//! core: the types, the rules that turn a model's structure into facts, [`FactBook`], which
 //! decides what is known, and the two ports it needs ([`ModelFile`] and [`ProfileStore`]). It
 //! depends on nothing. The decisions are in `docs/adr/model-facts.md`.
 
@@ -70,7 +70,7 @@ impl EvidenceProfile<'_> {
     }
 }
 
-pub use book::{Explanation, LookupMode, ModelRef, Profile, Recipebook};
+pub use book::{Explanation, FactBook, LookupMode, ModelRef, Profile};
 pub use chat::{chat_facts, ChatFacts, MAX_TEMPLATE_BYTES};
 pub use error::{Error, Result};
 pub use fact::{

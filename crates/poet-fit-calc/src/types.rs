@@ -86,7 +86,7 @@ pub struct Request {
     pub model: PathBuf,
     /// The cache type. The engine's default when none is given.
     pub cache_type: Option<CacheType>,
-    /// The context, in tokens. [`crate::Proportion::fit`] does not read it.
+    /// The context, in tokens. [`crate::Estimator::fit`] does not read it.
     pub context: u64,
     /// The sequences the engine runs at once, each with its own cache and recurrent state.
     pub sequences: u32,
@@ -131,7 +131,7 @@ pub struct Estimate {
     pub prompt_cache_bytes: u64,
     /// The sum of the terms.
     pub total_bytes: u64,
-    /// The engine's settings the figures are for, as name and value (ADR b7zc).
+    /// The engine's settings the figures are for, as name and value.
     pub assumptions: Vec<(String, String)>,
 }
 
@@ -214,7 +214,7 @@ pub struct Verdict {
     pub margin_bytes: i64,
 }
 
-/// The contexts [`crate::Proportion::fit`] may choose from: the multiples of `step` from `lowest`
+/// The contexts [`crate::Estimator::fit`] may choose from: the multiples of `step` from `lowest`
 /// to `highest`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FitRange {

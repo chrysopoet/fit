@@ -1,6 +1,6 @@
 # poet-fit-profile
 
-The profile document: the JSON form of a recommended profile, and the one place that reads it. A product that collects profiles parses what it fetched here and gives the result to `Recipebook::import`; the command does the same with a file. It depends on `poet-fit` and a JSON library, and not on any adapter.
+The profile document: the JSON form of a recommended profile, and the one place that reads it. A product that collects profiles parses what it fetched here and gives the result to `FactBook::import`; the command does the same with a file. It depends on `poet-fit` and a JSON library, and not on any adapter.
 
 ## Interface
 
@@ -9,7 +9,7 @@ The profile document: the JSON form of a recommended profile, and the one place 
 | `parse(bytes, now_ms)` | Reads a document into a `ProfileImport`. `now_ms` is used when the document gives no time |
 | `VERSION`, `MAX_DOCUMENT_BYTES`, `MAX_DEPTH` | The format's version, and the limits it is read with |
 
-`parse` checks the document's shape, and `Recipebook::import` checks the rules of each fact, so a profile made by any other means gets the same checks.
+`parse` checks the document's shape, and `FactBook::import` checks the rules of each fact, so a profile made by any other means gets the same checks.
 
 ## The document
 

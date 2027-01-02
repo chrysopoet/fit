@@ -4,8 +4,8 @@
 use std::path::PathBuf;
 
 use poet_fit::{
-    Condition, Conditions, FactName, Layer, ModelRef, ProfileFact, ProfileImport, Recipebook,
-    Value, MAX_IMPORT_FACTS,
+    Condition, Conditions, FactBook, FactName, Layer, ModelRef, ProfileFact, ProfileImport, Value,
+    MAX_IMPORT_FACTS,
 };
 use poet_fit_testkit::{dense_facts, id, speed, FakeFiles, MemoryStore};
 
@@ -30,7 +30,7 @@ fn profile(source: &str, at: u64, facts: Vec<ProfileFact>) -> ProfileImport {
     }
 }
 
-fn trained(book: &Recipebook<&FakeFiles, &MemoryStore>) -> (Layer, Value, Option<String>) {
+fn trained(book: &FactBook<&FakeFiles, &MemoryStore>) -> (Layer, Value, Option<String>) {
     let p = book.lookup(&file(), &Conditions::none()).unwrap();
     let f = p.get(FactName::TrainedContext).unwrap();
     (f.layer, f.value.clone(), f.source.clone())
@@ -45,7 +45,7 @@ fn setup() -> (FakeFiles, MemoryStore) {
 #[test]
 fn an_imported_fact_overrides_the_file_and_names_its_source() {
     let (files, store) = setup();
-    let book = Recipebook::new(&files, &store);
+    let book = FactBook::new(&files, &store);
     assert_eq!(trained(&book).0, Layer::File);
     let done = book
         .import(&profile("publisher", 10, vec![context(8192)]))
@@ -64,7 +64,7 @@ fn an_imported_fact_overrides_the_file_and_names_its_source() {
 #[test]
 fn a_new_profile_from_a_source_replaces_its_earlier_one_and_an_empty_one_takes_it_back() {
     let (files, store) = setup();
-    let book = Recipebook::new(&files, &store);
+    let book = FactBook::new(&files, &store);
     book.import(&profile("s", 10, vec![context(8192)])).unwrap();
     let done = book
         .import(&profile("s", 20, vec![context(16_384)]))
@@ -79,7 +79,7 @@ fn a_new_profile_from_a_source_replaces_its_earlier_one_and_an_empty_one_takes_i
 #[test]
 fn two_sources_coexist_and_the_newest_answers() {
     let (files, store) = setup();
-    let book = Recipebook::new(&files, &store);
+    let book = FactBook::new(&files, &store);
     book.import(&profile("old", 10, vec![context(1000)]))
         .unwrap();
     book.import(&profile("new", 20, vec![context(2000)]))
@@ -103,7 +103,7 @@ fn two_sources_coexist_and_the_newest_answers() {
 #[test]
 fn equal_times_go_to_the_later_import() {
     let (files, store) = setup();
-    let book = Recipebook::new(&files, &store);
+    let book = FactBook::new(&files, &store);
     book.import(&profile("a", 10, vec![context(1)])).unwrap();
     book.import(&profile("b", 10, vec![context(2)])).unwrap();
     assert_eq!(trained(&book).1, Value::Integer(2));
@@ -112,7 +112,7 @@ fn equal_times_go_to_the_later_import() {
 #[test]
 fn importing_the_same_profile_twice_leaves_the_same_store() {
     let (files, store) = setup();
-    let book = Recipebook::new(&files, &store);
+    let book = FactBook::new(&files, &store);
     let p = profile("s", 10, vec![context(8192)]);
     book.import(&p).unwrap();
     let once = store.read_doc_for_test(&id('a'));
@@ -123,7 +123,7 @@ fn importing_the_same_profile_twice_leaves_the_same_store() {
 #[test]
 fn a_review_binds_the_input_and_source_without_losing_a_measurement() {
     let (files, store) = setup();
-    let book = Recipebook::new(&files, &store);
+    let book = FactBook::new(&files, &store);
     let p = profile("s", 10, vec![context(8192)]);
     let first = book.preview_import(&p).unwrap();
     assert_eq!(first.added().count(), 1);
@@ -158,7 +158,7 @@ fn a_review_binds_the_input_and_source_without_losing_a_measurement() {
 #[test]
 fn an_import_never_touches_the_file_layer_or_the_records() {
     let (files, store) = setup();
-    let book = Recipebook::new(&files, &store);
+    let book = FactBook::new(&files, &store);
     book.record(&id('a'), &speed(40.0, "m5", "f16", 5)).unwrap();
     let before = book.lookup(&file(), &Conditions::none()).unwrap();
     book.import(&profile("s", 10, vec![context(8192)])).unwrap();
@@ -176,7 +176,7 @@ fn an_import_never_touches_the_file_layer_or_the_records() {
 #[test]
 fn a_measured_value_still_wins_over_a_recommended_one() {
     let (files, store) = setup();
-    let book = Recipebook::new(&files, &store);
+    let book = FactBook::new(&files, &store);
     let conditions = Conditions::none()
         .with(Condition::Engine, "llama.cpp")
         .and_then(|c| c.with(Condition::EngineVersion, "b1"))
@@ -203,7 +203,7 @@ fn a_measured_value_still_wins_over_a_recommended_one() {
 #[test]
 fn a_refused_profile_changes_nothing() {
     let (files, store) = setup();
-    let book = Recipebook::new(&files, &store);
+    let book = FactBook::new(&files, &store);
     book.import(&profile("s", 10, vec![context(8192)])).unwrap();
     let before = store.read_doc_for_test(&id('a'));
 
@@ -275,7 +275,7 @@ fn a_refused_profile_changes_nothing() {
 #[test]
 fn the_same_fact_under_different_conditions_is_not_a_duplicate() {
     let (files, store) = setup();
-    let book = Recipebook::new(&files, &store);
+    let book = FactBook::new(&files, &store);
     let under = |m: &str| ProfileFact {
         fact: FactName::TrainedContext,
         value: Value::Integer(1),
@@ -293,7 +293,7 @@ fn the_same_fact_under_different_conditions_is_not_a_duplicate() {
 fn a_failing_store_is_reported_by_code() {
     let (files, store) = setup();
     store.fail(true);
-    let book = Recipebook::new(&files, &store);
+    let book = FactBook::new(&files, &store);
     assert_eq!(
         book.import(&profile("s", 1, vec![context(1)]))
             .unwrap_err()

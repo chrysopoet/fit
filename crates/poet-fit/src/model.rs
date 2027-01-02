@@ -157,9 +157,9 @@ pub struct ModelStructure {
     /// The layers, when the adapter understands the architecture's cache. `None` means it does not,
     /// and the facts that need the layers are then absent.
     pub layers: Option<Vec<LayerKind>>,
-    /// The number of tokens in the vocabulary, when the file states it (ADR t6fn).
+    /// The number of tokens in the vocabulary, when the file states it.
     pub vocabulary_size: Option<u64>,
-    /// The width of the hidden state, per token, when the file states it (ADR t6fn).
+    /// The width of the hidden state, per token, when the file states it.
     pub hidden_size: Option<u64>,
 }
 
@@ -168,7 +168,7 @@ pub struct ModelStructure {
 pub struct FileFacts {
     /// What read them: the adapter's reader and its version, such as `gguf/1`. Facts kept with
     /// another reader are read again, so a reader that learns more is never shadowed by what an
-    /// older one kept. Empty for facts kept before readers were recorded.
+    /// older one kept.
     pub reader: String,
     /// The size of the file in bytes.
     pub size_bytes: u64,

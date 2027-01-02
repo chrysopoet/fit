@@ -3,7 +3,7 @@
 
 use poet_fit_calc::testkit::{dense, FakeEngine, FakeMachine, FakeModels};
 use poet_fit_calc::{
-    Budget, CacheType, Error, Facts, FitRange, MachineMemory, Proportion, Request, MAX_BYTES,
+    Budget, CacheType, Error, Estimator, Facts, FitRange, MachineMemory, Request, MAX_BYTES,
     MAX_CONTEXT,
 };
 use proptest::prelude::*;
@@ -19,15 +19,15 @@ fn hybrid() -> Facts {
     }
 }
 
-fn proportion(facts: Facts, engine: FakeEngine) -> Proportion<FakeModels, FakeEngine> {
+fn estimator(facts: Facts, engine: FakeEngine) -> Estimator<FakeModels, FakeEngine> {
     let models = FakeModels::new();
     models.put_all("m.gguf", facts);
-    Proportion::new(models, engine)
+    Estimator::new(models, engine)
 }
 
 #[test]
 fn an_estimate_is_the_sum_of_its_terms() {
-    let p = proportion(hybrid(), FakeEngine::fixed(400_000_000));
+    let p = estimator(hybrid(), FakeEngine::fixed(400_000_000));
     let request = Request {
         sequences: 2,
         prompt_cache_bytes: 256 << 20,
@@ -62,7 +62,7 @@ fn the_engine_default_cache_type_is_used_when_none_is_asked() {
         default: CacheType::Q8_0,
         ..FakeEngine::fixed(0)
     };
-    let e = Proportion::new(models, engine)
+    let e = Estimator::new(models, engine)
         .estimate(&Request::new("m.gguf", 1000))
         .unwrap();
     assert_eq!(e.cache_type, CacheType::Q8_0);
@@ -77,7 +77,7 @@ fn a_cache_type_the_engine_does_not_support_is_refused_before_the_model_is_read(
         supported: vec![CacheType::F16],
         ..FakeEngine::fixed(0)
     };
-    let p = Proportion::new(models, engine);
+    let p = Estimator::new(models, engine);
     let request = Request {
         cache_type: Some(CacheType::Q4_0),
         ..Request::new("m.gguf", 1000)
@@ -90,7 +90,7 @@ fn a_cache_type_the_engine_does_not_support_is_refused_before_the_model_is_read(
 fn a_missing_fact_is_an_error_and_never_a_default() {
     let models = FakeModels::new();
     models.lack("m.gguf", "cache_bytes_per_token");
-    let p = Proportion::new(models, FakeEngine::fixed(0));
+    let p = Estimator::new(models, FakeEngine::fixed(0));
     let error = p.estimate(&Request::new("m.gguf", 1000)).unwrap_err();
     assert!(
         matches!(error, Error::FactMissing { ref fact, .. } if fact == "cache_bytes_per_token")
@@ -99,21 +99,21 @@ fn a_missing_fact_is_an_error_and_never_a_default() {
 
 #[test]
 fn an_unknown_model_is_unreadable() {
-    let p = proportion(hybrid(), FakeEngine::fixed(0));
+    let p = estimator(hybrid(), FakeEngine::fixed(0));
     let error = p.estimate(&Request::new("other.gguf", 1000)).unwrap_err();
     assert_eq!(error.code(), "model_unreadable");
 }
 
 #[test]
 fn a_fact_over_the_limit_is_refused() {
-    let p = proportion(dense(MAX_BYTES + 1, 1, 4096), FakeEngine::fixed(0));
+    let p = estimator(dense(MAX_BYTES + 1, 1, 4096), FakeEngine::fixed(0));
     let error = p.estimate(&Request::new("m.gguf", 1000)).unwrap_err();
     assert_eq!(error.code(), "model_unreadable");
 }
 
 #[test]
 fn the_context_is_bounded() {
-    let p = proportion(dense(GIB, 100, 4096), FakeEngine::fixed(0));
+    let p = estimator(dense(GIB, 100, 4096), FakeEngine::fixed(0));
     for context in [0, 4097, MAX_CONTEXT + 1] {
         let error = p.estimate(&Request::new("m.gguf", context)).unwrap_err();
         assert_eq!(error.code(), "context_out_of_range", "context {context}");
@@ -123,7 +123,7 @@ fn the_context_is_bounded() {
 
 #[test]
 fn a_context_beyond_the_trained_one_needs_to_be_asked_for() {
-    let p = proportion(dense(GIB, 100, 4096), FakeEngine::fixed(0));
+    let p = estimator(dense(GIB, 100, 4096), FakeEngine::fixed(0));
     let request = Request {
         beyond_trained: true,
         ..Request::new("m.gguf", 8192)
@@ -137,13 +137,13 @@ fn a_model_with_no_trained_context_is_bounded_by_the_largest_context_only() {
         trained_context: None,
         ..dense(GIB, 1, 0)
     };
-    let p = proportion(facts, FakeEngine::fixed(0));
+    let p = estimator(facts, FakeEngine::fixed(0));
     assert!(p.estimate(&Request::new("m.gguf", MAX_CONTEXT)).is_ok());
 }
 
 #[test]
 fn the_sequences_and_the_prompt_cache_are_validated() {
-    let p = proportion(dense(GIB, 100, 4096), FakeEngine::fixed(0));
+    let p = estimator(dense(GIB, 100, 4096), FakeEngine::fixed(0));
     for request in [
         Request {
             sequences: 0,
@@ -168,7 +168,7 @@ fn an_estimate_over_the_limit_is_refused_without_overflow() {
         trained_context: None,
         ..dense(MAX_BYTES, MAX_BYTES, 0)
     };
-    let p = proportion(facts, FakeEngine::fixed(0));
+    let p = estimator(facts, FakeEngine::fixed(0));
     let request = Request {
         sequences: 256,
         ..Request::new("m.gguf", MAX_CONTEXT)
@@ -178,7 +178,7 @@ fn an_estimate_over_the_limit_is_refused_without_overflow() {
 
 #[test]
 fn the_verdict_says_whether_it_fits_and_by_how_much() {
-    let p = proportion(dense(10 * GIB, 0, 4096), FakeEngine::fixed(0));
+    let p = estimator(dense(10 * GIB, 0, 4096), FakeEngine::fixed(0));
     let request = Request::new("m.gguf", 1000);
     let fits = p
         .check(&request, &Budget::given(12 * GIB).unwrap())
@@ -255,7 +255,7 @@ fn a_machine_that_cannot_be_read_or_states_nothing_is_an_error() {
 #[test]
 fn fit_finds_the_largest_multiple_of_the_step_that_fits() {
     // 1 GiB of weights and 64 KiB per token: a 2 GiB budget leaves room for 16,384 tokens.
-    let p = proportion(dense(GIB, 1 << 16, 1 << 20), FakeEngine::fixed(0));
+    let p = estimator(dense(GIB, 1 << 16, 1 << 20), FakeEngine::fixed(0));
     let range = FitRange {
         step: 1024,
         lowest: 1024,
@@ -278,7 +278,7 @@ fn fit_finds_the_largest_multiple_of_the_step_that_fits() {
 fn fit_reads_the_model_once() {
     let models = FakeModels::new();
     models.put_all("m.gguf", dense(GIB, 1 << 16, 1 << 20));
-    let p = Proportion::new(&models, FakeEngine::fixed(0));
+    let p = Estimator::new(&models, FakeEngine::fixed(0));
     p.fit(
         &Request::new("m.gguf", 1),
         &Budget::given(2 * GIB).unwrap(),
@@ -290,7 +290,7 @@ fn fit_reads_the_model_once() {
 
 #[test]
 fn fit_gives_none_when_even_the_lowest_does_not_fit() {
-    let p = proportion(dense(4 * GIB, 1 << 16, 1 << 20), FakeEngine::fixed(0));
+    let p = estimator(dense(4 * GIB, 1 << 16, 1 << 20), FakeEngine::fixed(0));
     let verdict = p
         .fit(
             &Request::new("m.gguf", 1),
@@ -303,7 +303,7 @@ fn fit_gives_none_when_even_the_lowest_does_not_fit() {
 
 #[test]
 fn fit_stops_at_the_trained_context_by_default() {
-    let p = proportion(dense(GIB, 1, 40_960), FakeEngine::fixed(0));
+    let p = estimator(dense(GIB, 1, 40_960), FakeEngine::fixed(0));
     let verdict = p
         .fit(
             &Request::new("m.gguf", 1),
@@ -317,7 +317,7 @@ fn fit_stops_at_the_trained_context_by_default() {
 
 #[test]
 fn fit_refuses_a_range_with_no_context_in_it() {
-    let p = proportion(dense(GIB, 1, 40_960), FakeEngine::fixed(0));
+    let p = estimator(dense(GIB, 1, 40_960), FakeEngine::fixed(0));
     let budget = Budget::given(64 * GIB).unwrap();
     let request = Request::new("m.gguf", 1);
     let cases = [
@@ -378,7 +378,7 @@ proptest! {
         let trained = 131_072;
         let facts = Facts { weights_bytes: weights, cache_bytes_per_token: per_token, recurrent_state_bytes: recurrent, trained_context: Some(trained) };
         let engine = FakeEngine { per_token: per_token_buffers, ..FakeEngine::fixed(fixed) };
-        let p = proportion(facts, engine);
+        let p = estimator(facts, engine);
         let request = Request { sequences, ..Request::new("m.gguf", 1) };
         let budget = Budget::given(budget).unwrap();
         let range = FitRange { step, lowest, highest: None };

@@ -3,9 +3,9 @@ set -eu
 report() {
     batch=$1
     hash=$2
-    m=proportion-mlx-smollm
-    stats=$(ledgerbook summary --measurement "$m" --batch "$batch" --require-completed --observation proportion_estimate --json)
-    rows=$(ledgerbook list --measurement "$m" --all --json)
+    m=poet-fit-mlx-smollm
+    stats=$(poet-eval summary --measurement "$m" --batch "$batch" --require-completed --observation fit_estimate --json)
+    rows=$(poet-eval list --measurement "$m" --all --json)
     printf '%s\n' "$stats" "$rows" | jq -es -L measurements/fit/accuracy --arg batch "$batch" --arg hash "$hash" '
       include "accuracy";
       .[0].summaries[0].groups as $groups
@@ -19,7 +19,7 @@ report() {
       | [$runs[] | select(.group == $name and .conditions.weights == $hash
           and .conditions.context == $ctx and .conditions.step == $step
           and (.conditions.service | endswith("--prefill-step-size " + $step + "\""))
-          and (.conditions."prediction.proportion_estimate" | contains("--context " + $ctx + " --prefill-step " + $step + " ")))] as $r
+          and (.conditions."prediction.fit_estimate" | contains("--context " + $ctx + " --prefill-step " + $step + " ")))] as $r
       | if ($r | length) == 3 and ($s | length) == 1 and ($s[0] | acceptable(false))
         then {batch:$batch, group:$name, median_error_pct:$s[0].predicted.error.median,
               max_signed_error_pct:$s[0].predicted.signed_error.max}

@@ -1,4 +1,4 @@
-"""Evaluate the frozen holdouts from a complete Ledgerbook depth batch."""
+"""Evaluate the frozen holdouts from a complete poet-eval depth batch."""
 import collections
 import itertools
 import json
@@ -18,7 +18,7 @@ def predictions(train, depth):
 
 def cells(batch):
     raw = subprocess.check_output([
-        "ledgerbook", "list", "--measurement", "proportion-depth",
+        "poet-eval", "list", "--measurement", "poet-fit-depth",
         "--batch", batch, "--json", "--all",
     ])
     data = collections.defaultdict(list)

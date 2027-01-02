@@ -42,5 +42,5 @@ stayed within the one-sided 1% limit. Each entry is one fresh process.
 | 8 | 2048 | 136.27 | 2103.87 |
 
 The fixed f16 allowance dominates this small model. Do not reduce the
-allowance on this evidence. Recipebook batch `20261227T192248-d683`
+allowance on this evidence. Batch `20261227T192248-d683`
 checked the packed arrays separately from process footprint.

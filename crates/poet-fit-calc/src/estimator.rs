@@ -1,4 +1,4 @@
-//! [`Proportion`]: the one place that adds up an estimate and decides whether it fits. It reads
+//! [`Estimator`]: the one place that adds up an estimate and decides whether it fits. It reads
 //! through the ports and holds no format, engine or system of its own.
 
 use crate::error::{Error, Result};
@@ -9,7 +9,7 @@ use crate::types::{
 };
 
 /// Predicts the memory of a model on one engine, and holds it against a budget.
-pub struct Proportion<M, E> {
+pub struct Estimator<M, E> {
     models: M,
     engine: E,
 }
@@ -40,10 +40,10 @@ pub struct Decision {
     pub largest: Option<Verdict>,
 }
 
-impl<M: ModelFacts, E: EngineMemory> Proportion<M, E> {
+impl<M: ModelFacts, E: EngineMemory> Estimator<M, E> {
     /// Predicts with the facts from `models` and the buffers of `engine`.
     pub fn new(models: M, engine: E) -> Self {
-        Proportion { models, engine }
+        Estimator { models, engine }
     }
 
     /// The estimate for the request, term by term.

@@ -1,5 +1,5 @@
 spec = 1
-measurement = "proportion-depth"
+measurement = "poet-fit-depth"
 group = "{model}-{mode}-{depth}-{fresh}"
 command = ["python3","measurements/fit/depth/bench.py","{model}","{mode}","{depth}","{fresh}"]
 repeat = 3
@@ -16,7 +16,7 @@ mode = ["cold","warm"]
 depth = ["0","256","512","1024"]
 fresh = ["64","128"]
 [conditions]
-item = "chrysopoet/proportion/depth-cost"
+item = "chrysopoet/fit/depth-cost"
 cache = "f16"
 runtime = "llama-b13580 5e6424ef9"
 [conditions_from]

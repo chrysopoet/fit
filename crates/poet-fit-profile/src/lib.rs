@@ -1,6 +1,6 @@
-//! The profile document: the JSON form of a recommended profile (ADR r3kq), and the one place that
+//! The profile document: the JSON form of a recommended profile, and the one place that
 //! reads it. A product that collects profiles parses what it fetched here, and gives the result to
-//! `Recipebook::import`; the command does the same with a file. The document is untrusted input: it
+//! `FactBook::import`; the command does the same with a file. The document is untrusted input: it
 //! is read with limits and strictly, and a fault refuses all of it.
 
 #![warn(missing_docs)]
@@ -49,7 +49,7 @@ fn text<'a>(object: &'a Map<String, Json>, key: &str, what: &str) -> Result<&'a 
 }
 
 /// Reads a profile document. `now_ms` is the time of the call, used when the document gives no
-/// time. The profile is not checked against the rules of its facts here: `Recipebook::import`
+/// time. The profile is not checked against the rules of its facts here: `FactBook::import`
 /// does that, whatever made the profile.
 pub fn parse(bytes: &[u8], now_ms: u64) -> Result<ProfileImport> {
     if bytes.len() > MAX_DOCUMENT_BYTES {

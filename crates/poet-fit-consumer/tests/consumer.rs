@@ -7,7 +7,7 @@ mod support;
 use std::fs;
 
 use poet_fit::{
-    CacheType, Condition, Conditions, FactName, Layer, ModelRef, Recipebook, Record, Value,
+    CacheType, Condition, Conditions, FactBook, FactName, Layer, ModelRef, Record, Value,
 };
 use poet_fit_fs::FsStore;
 use poet_fit_gguf::GgufFiles;
@@ -20,7 +20,7 @@ fn a_product_finds_facts_records_a_speed_and_reads_it_back_with_the_libraries_al
     fs::write(&file, model("qwen3", &dense_entries(36, 8, 128))).unwrap();
 
     // The product composes the adapters it wants.
-    let book = Recipebook::new(GgufFiles, FsStore::open(&dir.path().join("store")).unwrap());
+    let book = FactBook::new(GgufFiles, FsStore::open(&dir.path().join("store")).unwrap());
 
     let asked = Conditions::none()
         .with(Condition::CacheType, CacheType::Q8_0.name())
@@ -61,7 +61,7 @@ fn a_product_finds_facts_records_a_speed_and_reads_it_back_with_the_libraries_al
     assert!(view.correlate(&view, &asked, &record).is_none());
 
     // Another process, later: it knows the model by its identity only.
-    let later = Recipebook::new(GgufFiles, FsStore::open(&dir.path().join("store")).unwrap());
+    let later = FactBook::new(GgufFiles, FsStore::open(&dir.path().join("store")).unwrap());
     let found = later
         .lookup(&ModelRef::Id(profile.id.clone()), &Conditions::none())
         .unwrap();
@@ -85,7 +85,7 @@ fn a_product_finds_facts_records_a_speed_and_reads_it_back_with_the_libraries_al
 #[test]
 fn a_product_gets_errors_it_can_match_and_that_name_no_flag_or_command() {
     let dir = tempfile::tempdir().unwrap();
-    let book = Recipebook::new(GgufFiles, FsStore::open(&dir.path().join("store")).unwrap());
+    let book = FactBook::new(GgufFiles, FsStore::open(&dir.path().join("store")).unwrap());
     let missing = book
         .lookup(
             &ModelRef::File(dir.path().join("none.gguf")),
@@ -119,7 +119,7 @@ fn a_product_composes_the_formats_it_wants_and_reads_a_gguf_file_and_an_mlx_fold
     let formats = poet_fit::Formats::new()
         .with(GgufFiles)
         .with(poet_fit_mlx::MlxFiles);
-    let book = Recipebook::new(formats, FsStore::open(&dir.path().join("store")).unwrap());
+    let book = FactBook::new(formats, FsStore::open(&dir.path().join("store")).unwrap());
     let none = Conditions::none();
     let gguf = book.lookup(&ModelRef::File(file), &none).unwrap();
     let mlx = book.lookup(&ModelRef::File(folder.clone()), &none).unwrap();
@@ -157,7 +157,7 @@ fn a_product_that_collects_profiles_imports_one_and_reads_it_back_with_the_libra
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("model.gguf");
     fs::write(&file, model("qwen3", &dense_entries(2, 8, 128))).unwrap();
-    let book = Recipebook::new(GgufFiles, FsStore::open(&dir.path().join("store")).unwrap());
+    let book = FactBook::new(GgufFiles, FsStore::open(&dir.path().join("store")).unwrap());
     let id = book
         .lookup(&ModelRef::File(file.clone()), &Conditions::none())
         .unwrap()

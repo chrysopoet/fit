@@ -1,8 +1,8 @@
 //! The mapping from an MLX model's `config.json` to a model's structure. It is the one place that
 //! knows the key names. A model that also reads images is read from its `text_config`. Two shapes
 //! are understood, each checked against what `mlx-lm` holds for a real model: the dense shape, in
-//! which every layer has a cache of keys and values in the model's 16-bit type (ADR m9vb), and the
-//! hybrid shape of gated delta networks between attention layers (ADR m9vb). Gemma 3 and 4
+//! which every layer has a cache of keys and values in the model's 16-bit type, and the
+//! hybrid shape of gated delta networks between attention layers. Gemma 3 and 4
 //! sliding layouts are checked with the runtime cache classes. Any other sliding
 //! window, layer list, linear-attention or state-space key, or compressed cache is not understood:
 //! its layers are absent, so the facts that need them are too.
@@ -133,7 +133,7 @@ pub fn structure(bytes: &[u8]) -> Result<ModelStructure, ConfigError> {
         embedding: None,
         cache_types,
         layers,
-        // A value that is not a usable dimension is not stated, so its fact is absent (ADR t6fn).
+        // A value that is not a usable dimension is not stated, so its fact is absent.
         vocabulary_size: dimension(config, "vocab_size").ok().flatten(),
         hidden_size: dimension(config, "hidden_size").ok().flatten(),
     })
@@ -246,7 +246,7 @@ fn attention(config: &Map<String, Value>) -> Option<LayerKind> {
 }
 
 /// The layers of a hybrid model whose recurrent layers are gated delta networks, as `mlx-lm`
-/// keeps them (ADR m9vb): a convolution state of `(kernel - 1) × (2 × key heads × key size +
+/// keeps them: a convolution state of `(kernel - 1) × (2 × key heads × key size +
 /// value heads × value size)` values in the model's 16-bit type, and a recurrent state of `value
 /// heads × value size × key size` 32-bit floats. Which layers attend is given by `layer_types`,
 /// or else by `full_attention_interval`. A sliding window, or a key that is missing or unusable,

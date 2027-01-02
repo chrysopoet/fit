@@ -104,7 +104,7 @@ fn model_file(dir: &Path) -> std::path::PathBuf {
 }
 
 #[test]
-fn file_facts_kept_before_readers_were_recorded_have_no_reader() {
+fn stored_file_facts_require_a_text_reader() {
     let dir = tempfile::tempdir().unwrap();
     let store = FsStore::open(dir.path()).unwrap();
     store
@@ -115,9 +115,11 @@ fn file_facts_kept_before_readers_were_recorded_have_no_reader() {
     doc["file"].as_object_mut().unwrap().remove("reader");
     fs::write(&path, doc.to_string()).unwrap();
 
-    let file = store.read(&id('a')).unwrap().unwrap().file.unwrap();
-    assert_eq!(file.reader, "", "no reader, so every reader reads it again");
-    assert_eq!(file.structure, poet_fit_testkit::dense_facts(2).structure);
+    assert_eq!(
+        store.read(&id('a')).unwrap_err().code(),
+        "store_failed",
+        "a missing reader is refused"
+    );
 
     doc["file"]["reader"] = serde_json::json!(5);
     fs::write(&path, doc.to_string()).unwrap();

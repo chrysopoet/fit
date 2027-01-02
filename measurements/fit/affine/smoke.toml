@@ -1,11 +1,11 @@
 spec = 1
-measurement = "proportion-mlx-affine-smoke"
+measurement = "poet-fit-mlx-affine-smoke"
 group = "{bits}-{step}"
 repeat = 1
 warmup = 0
 timeout = "90s"
 [conditions]
-item = "chrysopoet/proportion/mlx-quantized-cache"
+item = "chrysopoet/fit/mlx-quantized-cache"
 engine = "mlx-lm 0.32.2 mlx 0.32.5"
 model = "synthetic-qwen3-2x256"
 [conditions_from]
@@ -23,7 +23,7 @@ url = "http://127.0.0.1:18082/v1/completions"
 method = "POST"
 body_file = "measurements/fit/affine/prompt.json"
 [[prediction]]
-name = "proportion_estimate"
+name = "fit_estimate"
 of = "service_peak_footprint"
 command = ["sh","measurements/fit/affine/estimate.sh","{bits}","{step}"]
 value = "/estimate/total_bytes"

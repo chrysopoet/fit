@@ -74,6 +74,28 @@ fn rejects_invalid_shapes_and_hardware() {
         estimate_kv_decode(DecodeShape::new(1, 8, 8, 128, 1024), KvPrecision::Fp16, bad),
         Err(KvDecodeError::InvalidHardware("dram_bandwidth_gbps"))
     );
+
+    let attn_hw = AttentionHardware::apple_m5_pro_calibrated();
+    assert_eq!(
+        estimate_kv_attention(
+            AttentionShape::new(0, 8, 8, 128, 1, 1024, false),
+            KvPrecision::Fp16,
+            KvLayout::Contiguous,
+            AttentionKernel::ScalarSplitK,
+            attn_hw,
+        ),
+        Err(KvDecodeError::Zero("layers"))
+    );
+    assert_eq!(
+        estimate_kv_attention(
+            AttentionShape::new(1, 8, 8, 128, 0, 1024, false),
+            KvPrecision::Fp16,
+            KvLayout::Contiguous,
+            AttentionKernel::ScalarSplitK,
+            attn_hw,
+        ),
+        Err(KvDecodeError::Zero("query_len"))
+    );
 }
 
 #[test]
@@ -273,7 +295,15 @@ fn paged_kv_and_metal4_mpp_prefill_roofline_captures_cliff_crossover_and_prefill
         hw,
     )
     .expect("valid test input");
-    assert!((legacy.estimated_total_us - unified.estimated_total_us).abs() < 1e-9);
+    assert_eq!(legacy.estimated_total_us, unified.estimated_total_us);
+    assert_eq!(
+        legacy.estimated_per_layer_us,
+        unified.estimated_per_layer_us
+    );
+    assert_eq!(
+        legacy.effective_bandwidth_gbps,
+        unified.effective_bandwidth_gbps
+    );
 }
 
 #[test]

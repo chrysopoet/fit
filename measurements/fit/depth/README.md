@@ -9,7 +9,7 @@ Each process uses four CPU threads, default GPU placement, f16 KV,
 batch and microbatch 512 and a 60 second child limit. Stop on host pressure.
 
 ```sh
-export LEDGERBOOK_DB="$HOME/.chrysopoet/workspaces/chrysopoet/ledgerbook/ledgerbook.db"
+export POET_EVAL_DB="$HOME/.chrysopoet/workspaces/chrysopoet/poet-eval/poet-eval.db"
 python3 measurements/fit/depth/bench.py control
 cr8st --workspace chrysopoet scratch run depth -- sh measurements/fit/depth/run.sh smoke
 cr8st --workspace chrysopoet scratch run depth -- sh measurements/fit/depth/run.sh spec

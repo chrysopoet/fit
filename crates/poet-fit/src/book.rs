@@ -1,4 +1,4 @@
-//! [`Recipebook`]: the one place that decides what is known about a model. It reads through the
+//! [`FactBook`]: the one place that decides what is known about a model. It reads through the
 //! two ports and holds no format and no storage of its own.
 
 use std::path::PathBuf;
@@ -60,15 +60,15 @@ impl Profile {
 }
 
 /// The facts of a model, from its file, its recommended profile and its records.
-pub struct Recipebook<F, S> {
+pub struct FactBook<F, S> {
     files: F,
     store: S,
 }
 
-impl<F: ModelFile, S: ProfileStore> Recipebook<F, S> {
-    /// A recipebook that reads files through `files` and keeps its data in `store`.
+impl<F: ModelFile, S: ProfileStore> FactBook<F, S> {
+    /// A fact book that reads files through `files` and keeps its data in `store`.
     pub fn new(files: F, store: S) -> Self {
-        Recipebook { files, store }
+        FactBook { files, store }
     }
 
     /// What is known about a model under the conditions asked. A fact answers when every condition

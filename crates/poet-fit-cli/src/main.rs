@@ -13,7 +13,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use clap::{ArgGroup, Args, Parser, Subcommand};
 use poet_fit::{
-    Condition, Conditions, Fact, FactName, Formats, ModelId, ModelRef, Profile, Recipebook, Record,
+    Condition, Conditions, Fact, FactBook, FactName, Formats, ModelId, ModelRef, Profile, Record,
     Value, ValueKind,
 };
 use poet_fit_fs::FsStore;
@@ -228,20 +228,20 @@ pub(crate) fn out(line: &str) -> Result<(), Failure> {
 pub(crate) fn open_book(
     store: Option<&Path>,
     inspect: bool,
-) -> poet_fit::Result<Recipebook<Formats, FsStore>> {
+) -> poet_fit::Result<FactBook<Formats, FsStore>> {
     let dir = poet_fit_fs::location(store, &|name| std::env::var(name).ok())?;
     let store = if inspect {
         FsStore::inspect(&dir)
     } else {
         FsStore::open(&dir)?
     };
-    Ok(Recipebook::new(
+    Ok(FactBook::new(
         Formats::new().with(GgufFiles).with(MlxFiles),
         store,
     ))
 }
 
-fn book(cli: &Cli) -> Result<Recipebook<Formats, FsStore>, Failure> {
+fn book(cli: &Cli) -> Result<FactBook<Formats, FsStore>, Failure> {
     let inspect = matches!(&cli.command, Command::Show(args) if args.inspect)
         || matches!(&cli.command, Command::Import(args) if args.dry_run);
     open_book(cli.store.as_deref(), inspect).map_err(|e| Failure::from_core(&e))

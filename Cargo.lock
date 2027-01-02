@@ -1209,14 +1209,14 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "poet-fit"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "poet-fit-testkit",
 ]
 
 [[package]]
 name = "poet-fit-calc"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "objc2-foundation",
  "objc2-metal",
@@ -1232,7 +1232,7 @@ dependencies = [
 
 [[package]]
 name = "poet-fit-cli"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "clap",
  "jsonschema",
@@ -1248,7 +1248,7 @@ dependencies = [
 
 [[package]]
 name = "poet-fit-consumer"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "poet-fit",
  "poet-fit-calc",
@@ -1261,7 +1261,7 @@ dependencies = [
 
 [[package]]
 name = "poet-fit-fs"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "poet-fit",
  "poet-fit-testkit",
@@ -1271,7 +1271,7 @@ dependencies = [
 
 [[package]]
 name = "poet-fit-gguf"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "poet-fit",
  "poet-fit-testkit",
@@ -1281,7 +1281,7 @@ dependencies = [
 
 [[package]]
 name = "poet-fit-mlx"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "poet-fit",
  "poet-fit-testkit",
@@ -1292,7 +1292,7 @@ dependencies = [
 
 [[package]]
 name = "poet-fit-profile"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "poet-fit",
  "poet-fit-testkit",
@@ -1301,7 +1301,7 @@ dependencies = [
 
 [[package]]
 name = "poet-fit-testkit"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "poet-fit",
 ]

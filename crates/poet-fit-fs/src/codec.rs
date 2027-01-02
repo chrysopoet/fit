@@ -29,6 +29,17 @@ fn uint(object: &Map<String, Json>, key: &str) -> Result<u64> {
         .ok_or_else(|| bad(&format!("{key} is not a whole number")))
 }
 
+fn opt_uint(object: &Map<String, Json>, key: &str) -> Result<Option<u64>> {
+    match field(object, key)? {
+        Json::Null => Ok(None),
+        v => {
+            Ok(Some(v.as_u64().ok_or_else(|| {
+                bad(&format!("{key} is not a whole number"))
+            })?))
+        }
+    }
+}
+
 fn object(json: &Json, what: &str) -> Result<Map<String, Json>> {
     json.as_object()
         .cloned()
@@ -210,12 +221,7 @@ fn layer_from_json(json: &Json) -> Result<LayerKind> {
         }),
         Some("recurrent") => Ok(LayerKind::Recurrent {
             conv_values: uint(&o, "conv_values")?,
-            // A store written before ADR m9vb has no such field; only GGUF files had recurrent
-            // layers then, and their convolution state is 32-bit.
-            conv_value_bytes: match o.get("conv_value_bytes") {
-                None => 4,
-                Some(_) => uint(&o, "conv_value_bytes")?,
-            },
+            conv_value_bytes: uint(&o, "conv_value_bytes")?,
             state_values: uint(&o, "state_values")?,
         }),
         Some("stateless") => Ok(LayerKind::Stateless),
@@ -257,15 +263,10 @@ pub fn file_from_json(json: &Json) -> Result<FileFacts> {
         _ => return Err(bad("layers is not a list")),
     };
     Ok(FileFacts {
-        // Absent in facts kept before readers were recorded: an empty reader matches none, so
-        // those facts are read again.
-        reader: match o.get("reader") {
-            None => String::new(),
-            Some(r) => r
-                .as_str()
-                .ok_or_else(|| bad("reader is not text"))?
-                .to_string(),
-        },
+        reader: field(&o, "reader")?
+            .as_str()
+            .ok_or_else(|| bad("reader is not text"))?
+            .to_string(),
         size_bytes: uint(&o, "size_bytes")?,
         structure: ModelStructure {
             architecture: field(&o, "architecture")?
@@ -306,9 +307,8 @@ pub fn file_from_json(json: &Json) -> Result<FileFacts> {
                 })
                 .collect::<Result<Vec<_>>>()?,
             layers,
-            // Absent in profiles kept before ADR t6fn; those lack the facts until read again.
-            vocabulary_size: o.get("vocabulary_size").and_then(Json::as_u64),
-            hidden_size: o.get("hidden_size").and_then(Json::as_u64),
+            vocabulary_size: opt_uint(&o, "vocabulary_size")?,
+            hidden_size: opt_uint(&o, "hidden_size")?,
         },
     })
 }
@@ -325,20 +325,43 @@ mod tests {
             state_values: 786_432,
         };
         assert_eq!(layer_from_json(&layer_to_json(&layer)).unwrap(), layer);
+        let missing = json!({"kind": "recurrent", "conv_values": 3, "state_values": 5});
+        assert!(layer_from_json(&missing).is_err());
+        let bad = json!({"kind": "recurrent", "conv_values": 3, "conv_value_bytes": "two", "state_values": 5});
+        assert!(layer_from_json(&bad).is_err());
     }
 
     #[test]
-    fn a_recurrent_layer_stored_before_adr_0005_is_32_bit() {
-        let old = json!({"kind": "recurrent", "conv_values": 3, "state_values": 5});
-        assert_eq!(
-            layer_from_json(&old).unwrap(),
-            LayerKind::Recurrent {
-                conv_values: 3,
-                conv_value_bytes: 4,
-                state_values: 5
+    fn vocabulary_and_hidden_sizes_require_null_or_whole_number() {
+        let base = FileFacts {
+            reader: "test/1".into(),
+            size_bytes: 100,
+            structure: ModelStructure {
+                architecture: "llama".into(),
+                trained_context: 4096,
+                expert_count: 0,
+                license: None,
+                chat: None,
+                embedding: None,
+                cache_types: vec![CacheType::F16],
+                layers: None,
+                vocabulary_size: Some(32_000),
+                hidden_size: None,
+            },
+        };
+        let encoded = file_to_json(&base);
+        assert_eq!(file_from_json(&encoded).unwrap(), base);
+
+        for field_name in ["vocabulary_size", "hidden_size"] {
+            let mut missing = encoded.clone();
+            missing.as_object_mut().unwrap().remove(field_name);
+            assert!(file_from_json(&missing).is_err());
+
+            for bad_val in [json!("4096"), json!(-1), json!(1.5), json!(true)] {
+                let mut invalid = encoded.clone();
+                invalid[field_name] = bad_val;
+                assert!(file_from_json(&invalid).is_err());
             }
-        );
-        let bad = json!({"kind": "recurrent", "conv_values": 3, "conv_value_bytes": "two", "state_values": 5});
-        assert!(layer_from_json(&bad).is_err());
+        }
     }
 }

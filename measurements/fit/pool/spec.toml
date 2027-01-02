@@ -1,5 +1,5 @@
 spec = 1
-measurement = "proportion-mlx-pool"
+measurement = "poet-fit-mlx-pool"
 group = "{tokens}-{policy}"
 command = ["python3","measurements/fit/pool/probe.py","{tokens}","{policy}"]
 repeat = 3
@@ -17,7 +17,7 @@ observe = [
 tokens = [8192,16384]
 policy = ["default","zero"]
 [conditions]
-item = "chrysopoet/proportion/mlx-pool-limit"
+item = "chrysopoet/fit/mlx-pool-limit"
 engine = "mlx-lm 0.32.2 mlx 0.32.5"
 [conditions_from]
 revision = ["git","rev-parse","HEAD"]
