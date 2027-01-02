@@ -34,5 +34,5 @@ text = "Native 24 GiB Apple Silicon co-execution measurements calibrate usable G
 ## Verification
 
 - `c1`: delivered by `chrysopoet/fit/registry-recipe-import-and-proxy-audit` (offline parser, tombstone exclusion, and proxy-provenance unit/contract tests).
-- `c2`: verified by `crates/poet-fit-calc/src/kv_decode.rs` unit tests, `crates/poet-fit-calc/tests/hybrid_kv_sizing.rs`, and mirrored byte-for-byte `lab-arch::kv_decode` parity tests (`0.000 us` / `0-byte` drift).
+- `c2`: verified by `crates/poet-fit-calc/src/kv_decode/` unit tests, `crates/poet-fit-calc/tests/hybrid_kv_sizing.rs`, and mirrored byte-for-byte `lab-arch::kv_decode` parity tests (`0.000 us` / `0-byte` drift).
 - `c3`: delivered by `chrysopoet/fit/native-24gib-coexec-recipe-validation` (interleaved `poet-eval` measurement under concurrent sandbox/build load).
