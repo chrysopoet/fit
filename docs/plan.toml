@@ -131,17 +131,6 @@ design = "Support importing offline hardware recipe catalogs modeled on Sybil So
 acceptance = "Offline importer parses pinned recipes, enforces withdrawn tombstones so revoked recipes are excluded from recommendations, tags proxy proofs as unverified relative to native measured records, passes unit and contract tests with zero network access, and keeps poet-fit zero-dependency in its core crate."
 
 [[item]]
-id = "chrysopoet/fit/hybrid-linear-full-attention-kv-sizing"
-horizon = "later"
-title = "Model hybrid linear/SSM vs full-attention layer splits for KV-cache sizing and quantization bounds"
-delivers = ["chrysopoet/fit/verified-recipe-catalog-and-hybrid-kv/c2"]
-category = "feature"
-impact = "high"
-effort = "medium"
-design = "Extend poet-fit-calc (mirrored in lab-arch::kv_decode) to model hybrid architectures combining full-attention and linear-attention/GDN/SSM layers (such as 10 full + 30 linear layers in Qwen3.5/3.6/3.8 families). Separate compressible full-attention KV cache from incompressible recurrent/linear state so INT8, Q4, and sub-4-bit KV quantization savings are credited only to the full-attention slice rather than overstated across the whole model."
-acceptance = "poet-fit-calc accurately splits full-attention KV bytes from fixed recurrent/linear state bytes across dense and hybrid layer ratios, reports net KV compression ceilings matching analytical and measured hybrid bounds, and maintains 0.000 us / 0-byte cross-crate drift against lab-arch."
-
-[[item]]
 id = "chrysopoet/fit/native-24gib-coexec-recipe-validation"
 horizon = "later"
 title = "Validate 24 GiB proxy recipes natively on Apple Silicon under concurrent sandbox and build headroom"

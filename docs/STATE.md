@@ -3,7 +3,7 @@
 Stage: public.
 
 ## Goals
-- `chrysopoet/fit/verified-recipe-catalog-and-hybrid-kv`: Verify external hardware recipe catalogs under co-execution and model hybrid linear/full-attention KV sizing (0/3 gates)
+- `chrysopoet/fit/verified-recipe-catalog-and-hybrid-kv`: Verify external hardware recipe catalogs under co-execution and model hybrid linear/full-attention KV sizing (1/3 gates)
 
 ## Architecture
 - `chrysopoet/fit/format-readers` [data]: GGUF and MLX Format Readers, Cache Layouts, and Metadata Extraction — `poet-fit` dispatches paths through `Formats` (an ordered collection of `ModelFile` adapters) using each adapter's cheap `accepts` check (GGUF magic bytes vs MLX folder containi...
